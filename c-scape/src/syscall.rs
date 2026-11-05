@@ -7,7 +7,7 @@ use errno::{set_errno, Errno};
 #[cfg(feature = "extra-syscalls")]
 use libc::{c_char, size_t};
 #[cfg(feature = "thread")]
-use libc::{c_int, timespec};
+use libc::{c_int, c_uint, timespec};
 use libc::{c_long, c_void};
 
 // `syscall` usually returns `long`, but we make it a pointer type so that it
@@ -110,6 +110,16 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
             without_provenance_mut(libc::getrandom(buf, len, flags) as _)
         }
         #[cfg(feature = "thread")]
+        libc::SYS_membarrier => {
+            let cmd = args.next_arg::<c_int>();
+            let flags = args.next_arg::<c_uint>();
+            let cpu_id = args.next_arg::<c_int>();
+
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_membarrier, cmd, flags, cpu_id),
+            ))
+        }
+        #[cfg(feature = "thread")]
         libc::SYS_futex => {
             let uaddr = args.next_arg::<*mut u32>();
             let futex_op = args.next_arg::<c_int>();
@@ -190,6 +200,128 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         libc::SYS_gettid => {
             without_provenance_mut(rustix::thread::gettid().as_raw_nonzero().get() as _)
         }
+        libc::SYS_tkill => {
+            let tid = args.next_arg::<libc::pid_t>();
+            let sig = args.next_arg::<c_int>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_tgkill, tid, sig),
+            ))
+        }
+        libc::SYS_getcpu => {
+            let cpu = args.next_arg::<*mut u32>();
+            let node = args.next_arg::<*mut u32>();
+            let unused = args.next_arg::<*mut c_void>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_getcpu, cpu, node, unused),
+            ))
+        }
+        libc::SYS_tgkill => {
+            let tgid = args.next_arg::<libc::pid_t>();
+            let tid = args.next_arg::<libc::pid_t>();
+            let sig = args.next_arg::<c_int>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_tgkill, tgid, tid, sig),
+            ))
+        }
+        libc::SYS_access => {
+            let pathname = args.next_arg::<*const libc::c_char>();
+            let mode = args.next_arg::<c_int>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_access, pathname, mode),
+            ))
+        }
+        libc::SYS_writev => {
+            let fd = args.next_arg::<c_int>();
+            let iov = args.next_arg::<*const libc::iovec>();
+            let iovcnt = args.next_arg::<c_int>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_writev, fd, iov, iovcnt),
+            ))
+        }
+        libc::SYS_readv => {
+            let fd = args.next_arg::<c_int>();
+            let iov = args.next_arg::<*const libc::iovec>();
+            let iovcnt = args.next_arg::<c_int>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_readv, fd, iov, iovcnt),
+            ))
+        }
+        libc::SYS_lseek => {
+            let fd = args.next_arg::<c_int>();
+            let offset = args.next_arg::<libc::off_t>();
+            let whence = args.next_arg::<c_int>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_lseek, fd, offset, whence),
+            ))
+        }
+        libc::SYS_fstat => {
+            let fd = args.next_arg::<c_int>();
+            let statbuf = args.next_arg::<*mut libc::stat>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_fstat, fd, statbuf),
+            ))
+        }
+        libc::SYS_getdents64 => {
+            let fd = args.next_arg::<c_int>();
+            let dirp = args.next_arg::<*mut libc::dirent64>();
+            let count = args.next_arg::<u32>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_getdents64, fd, dirp, count),
+            ))
+        }
+        libc::SYS_fcntl => {
+            let fd = args.next_arg::<c_int>();
+            let cmd = args.next_arg::<c_int>();
+            let arg = args.next_arg::<c_long>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_fcntl, fd, cmd, arg),
+            ))
+        }
+        libc::SYS_mbind => {
+            let addr = args.next_arg::<*mut c_void>();
+            let len = args.next_arg::<libc::size_t>();
+            let mode = args.next_arg::<c_int>();
+            let nodemask = args.next_arg::<*const libc::c_ulong>();
+            let maxnode = args.next_arg::<libc::size_t>();
+            let flags = args.next_arg::<c_uint>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_mbind, addr, len, mode, nodemask, maxnode, flags),
+            ))
+        }
+        libc::SYS_set_mempolicy => {
+            let mode = args.next_arg::<c_int>();
+            let nodemask = args.next_arg::<*const libc::c_ulong>();
+            let maxnode = args.next_arg::<libc::size_t>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_set_mempolicy, mode, nodemask, maxnode),
+            ))
+        }
+        libc::SYS_get_mempolicy => {
+            let policy = args.next_arg::<*mut c_int>();
+            let nodemask = args.next_arg::<*mut libc::c_ulong>();
+            let maxnode = args.next_arg::<libc::size_t>();
+            let addr = args.next_arg::<*mut c_void>();
+            let flags = args.next_arg::<libc::c_ulong>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(
+                    libc::SYS_get_mempolicy,
+                    policy,
+                    nodemask,
+                    maxnode,
+                    addr,
+                    flags
+                ),
+            ))
+        }
+        libc::SYS_getrandom => {
+            let buf = args.next_arg::<*mut c_void>();
+            let len = args.next_arg::<libc::size_t>();
+            let flags = args.next_arg::<c_uint>();
+            without_provenance_mut(crate::syscall_ret::syscall_ret_usize(
+                syscalls::raw_syscall!(libc::SYS_getrandom, buf, len, flags),
+            ))
+        }
+
         _ => unimplemented!(
             "syscall({:?}); maybe try enabling the \"extra-syscalls\" feature",
             number
