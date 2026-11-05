@@ -59,6 +59,7 @@ mod exec;
 #[cfg(feature = "take-charge")]
 mod exit;
 mod fs;
+mod getrusage;
 mod glibc_versioning;
 mod int;
 mod io;
@@ -94,6 +95,7 @@ mod stdio;
 mod strtod;
 mod strtol;
 mod syscall;
+pub mod sysinfo;
 mod system;
 mod termios_;
 #[cfg(feature = "thread")]
@@ -194,3 +196,5 @@ pub(crate) fn expand_sigset(set: rustix::runtime::KernelSigSet) -> libc::sigset_
         lc.assume_init()
     }
 }
+
+pub(crate) mod syscall_ret;

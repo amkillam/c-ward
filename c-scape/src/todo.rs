@@ -18,10 +18,6 @@ mod wchar;
 // C-compatible wrappers for them.
 
 #[no_mangle]
-unsafe extern "C" fn sysinfo() {
-    todo!("sysinfo")
-}
-#[no_mangle]
 unsafe extern "C" fn signalfd() {
     todo!("signalfd")
 }
@@ -412,10 +408,7 @@ unsafe extern "C" fn __getdelim() {
 unsafe extern "C" fn __getline() {
     todo!("__getline")
 }
-#[no_mangle]
-unsafe extern "C" fn getrusage() {
-    todo!("getrusage")
-}
+
 #[no_mangle]
 unsafe extern "C" fn pclose() {
     todo!("pclose")

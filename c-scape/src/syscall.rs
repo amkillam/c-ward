@@ -18,27 +18,27 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
     match number {
         #[cfg(feature = "syscall-read")]
         libc::SYS_read => {
-            let fd = args.arg::<c_int>();
-            let buf = args.arg::<*mut c_void>();
-            let count = args.arg::<size_t>();
+            let fd = args.next_arg::<c_int>();
+            let buf = args.next_arg::<*mut c_void>();
+            let count = args.next_arg::<size_t>();
             without_provenance_mut(libc::read(fd, buf, count) as _)
         }
         #[cfg(feature = "syscall-write")]
         libc::SYS_write => {
-            let fd = args.arg::<c_int>();
-            let buf = args.arg::<*const c_void>();
-            let count = args.arg::<size_t>();
+            let fd = args.next_arg::<c_int>();
+            let buf = args.next_arg::<*const c_void>();
+            let count = args.next_arg::<size_t>();
             without_provenance_mut(libc::write(fd, buf, count) as _)
         }
         #[cfg(feature = "syscall-open")]
         #[cfg(not(any(target_arch = "aarch64", target_arch = "riscv64")))]
         libc::SYS_open => {
-            let path = args.arg::<*const c_char>();
-            let flags = args.arg::<c_int>();
+            let path = args.next_arg::<*const c_char>();
+            let flags = args.next_arg::<c_int>();
             let fd = if ((flags & libc::O_CREAT) == libc::O_CREAT)
                 || ((flags & libc::O_TMPFILE) == libc::O_TMPFILE)
             {
-                let mode = args.arg::<libc::mode_t>();
+                let mode = args.next_arg::<libc::mode_t>();
                 libc::open(path, flags, mode)
             } else {
                 libc::open(path, flags)
@@ -47,13 +47,13 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         }
         #[cfg(feature = "syscall-openat")]
         libc::SYS_openat => {
-            let dirfd = args.arg::<c_int>();
-            let path = args.arg::<*const c_char>();
-            let flags = args.arg::<c_int>();
+            let dirfd = args.next_arg::<c_int>();
+            let path = args.next_arg::<*const c_char>();
+            let flags = args.next_arg::<c_int>();
             let fd = if ((flags & libc::O_CREAT) == libc::O_CREAT)
                 || ((flags & libc::O_TMPFILE) == libc::O_TMPFILE)
             {
-                let mode = args.arg::<libc::mode_t>();
+                let mode = args.next_arg::<libc::mode_t>();
                 libc::openat(dirfd, path, flags, mode)
             } else {
                 libc::openat(dirfd, path, flags)
@@ -62,7 +62,7 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         }
         #[cfg(feature = "syscall-close")]
         libc::SYS_close => {
-            let fd = args.arg::<c_int>();
+            let fd = args.next_arg::<c_int>();
             without_provenance_mut(libc::close(fd) as _)
         }
         #[cfg(feature = "syscall-getpid")]
@@ -71,12 +71,37 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         }
         #[cfg(feature = "syscall-statx")]
         libc::SYS_statx => {
-            let dirfd = args.arg::<c_int>();
-            let path = args.arg::<*const c_char>();
-            let flags = args.arg::<c_int>();
-            let mask = args.arg::<libc::c_uint>();
-            let statxbuf = args.arg::<*mut libc::statx>();
-            without_provenance_mut(libc::statx(dirfd, path, flags, mask, statxbuf) as _)
+            // libc::statx is feature-gated for non-musl environment in the
+            // `libc` crate.
+            #[cfg(not(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl"))))]
+            type StatxPtr = *mut u8;
+            #[cfg(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl")))]
+            type StatxPtr = *mut libc::statx;
+
+            let dirfd = args.next_arg::<i32>();
+            let path = args.next_arg::<*const libc::c_char>();
+
+            let flags = args.next_arg::<c_int>();
+            let mask = args.next_arg::<libc::c_uint>();
+            let statxbuf = args.next_arg::<StatxPtr>();
+
+            #[cfg(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl")))]
+            {
+                without_provenance_mut(libc::statx(dirfd, path, flags, mask, statxbuf) as _)
+            }
+            // This is implemented as of musl libc v1.2.3. Libc has not been updated, but we can use
+            // the raw syscall interface, just as musl libc does.
+            #[cfg(not(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl"))))]
+            {
+                without_provenance_mut(syscalls::raw_syscall!(
+                    libc::SYS_statx,
+                    dirfd,
+                    path,
+                    flags,
+                    mask,
+                    statxbuf
+                ) as isize as usize)
+            }
         }
         libc::SYS_getrandom => {
             let buf = args.next_arg::<*mut c_void>();
@@ -103,31 +128,31 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         }
         #[cfg(feature = "syscall-epoll_create1")]
         libc::SYS_epoll_create1 => {
-            let flags = args.arg::<c_int>();
+            let flags = args.next_arg::<c_int>();
             without_provenance_mut(libc::epoll_create(flags) as isize as usize)
         }
         #[cfg(feature = "syscall-timerfd_create")]
         libc::SYS_timerfd_create => {
-            let clockid = args.arg::<c_int>();
-            let flags = args.arg::<c_int>();
+            let clockid = args.next_arg::<c_int>();
+            let flags = args.next_arg::<c_int>();
             without_provenance_mut(libc::timerfd_create(clockid, flags) as isize as usize)
         }
         #[cfg(feature = "syscall-timerfd_settime")]
         libc::SYS_timerfd_settime => {
-            let fd = args.arg::<c_int>();
-            let flags = args.arg::<c_int>();
-            let new_value = args.arg::<*const libc::itimerspec>();
-            let old_value = args.arg::<*mut libc::itimerspec>();
+            let fd = args.next_arg::<c_int>();
+            let flags = args.next_arg::<c_int>();
+            let new_value = args.next_arg::<*const libc::itimerspec>();
+            let old_value = args.next_arg::<*mut libc::itimerspec>();
             without_provenance_mut(
                 libc::timerfd_settime(fd, flags, new_value, old_value) as isize as usize,
             )
         }
         #[cfg(feature = "syscall-utimensat")]
         libc::SYS_utimensat => {
-            let fd = args.arg::<c_int>();
-            let path = args.arg::<*const c_char>();
-            let times = args.arg::<*const libc::timespec>();
-            let flags = args.arg::<c_int>();
+            let fd = args.next_arg::<c_int>();
+            let path = args.next_arg::<*const c_char>();
+            let times = args.next_arg::<*const libc::timespec>();
+            let flags = args.next_arg::<c_int>();
             // On Linux, a NULL path means `utimensat` should behave like
             // `futimens`.
             if path.is_null() {
@@ -143,12 +168,12 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         }
         #[cfg(feature = "syscall-fdatasync")]
         libc::SYS_fdatasync => {
-            let fd = args.arg::<c_int>();
+            let fd = args.next_arg::<c_int>();
             without_provenance_mut(libc::fdatasync(fd) as isize as usize)
         }
         #[cfg(feature = "syscall-syncfs")]
         libc::SYS_syncfs => {
-            let fd = args.arg::<c_int>();
+            let fd = args.next_arg::<c_int>();
             without_provenance_mut(libc::syncfs(fd) as isize as usize)
         }
         #[cfg(feature = "syscall-sync")]
@@ -158,8 +183,8 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         }
         #[cfg(feature = "syscall-pipe2")]
         libc::SYS_pipe2 => {
-            let pipefd = args.arg::<*mut c_int>();
-            let flags = args.arg::<c_int>();
+            let pipefd = args.next_arg::<*mut c_int>();
+            let flags = args.next_arg::<c_int>();
             without_provenance_mut(libc::pipe2(pipefd, flags) as isize as usize)
         }
         libc::SYS_gettid => {

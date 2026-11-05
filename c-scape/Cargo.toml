@@ -1,9 +1,7 @@
 [package]
 name = "c-scape"
 version = "0.22.3"
-authors = [
-    "Dan Gohman <dev@sunfishcode.online>",
-]
+authors = ["Dan Gohman <dev@sunfishcode.online>"]
 description = "A libc bottom-half implementation in Rust"
 documentation = "https://docs.rs/c-scape"
 license = "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
@@ -19,11 +17,34 @@ cc = { version = "1.0.68", optional = true }
 
 [dependencies]
 libm = "0.2.1"
-rustix = { version = "1.0.0", default-features = false, features = ["event", "fs", "mm", "net", "param", "pipe", "process", "pty", "rand", "runtime", "shm", "stdio", "system", "termios", "thread", "time"] }
+rustix = { version = "1.0.0", default-features = false, features = [
+    "event",
+    "fs",
+    "mm",
+    "net",
+    "param",
+    "pipe",
+    "process",
+    "pty",
+    "rand",
+    "runtime",
+    "shm",
+    "stdio",
+    "system",
+    "termios",
+    "thread",
+    "time",
+] }
 rustix-futex-sync = { version = "0.4.0", features = ["atomic_usize"] }
 memoffset = "0.9.0"
 realpath-ext = { version = "0.1.0", default-features = false }
-origin = { version = "0.26.1", default-features = false, features = ["init-fini-arrays", "program-at-exit", "thread-at-exit", "nightly", "getauxval"] }
+origin = { version = "0.26.1", default-features = false, features = [
+    "init-fini-arrays",
+    "program-at-exit",
+    "thread-at-exit",
+    "nightly",
+    "getauxval",
+] }
 # We use the libc crate for C ABI types and constants, but we don't depend on
 # the actual platform libc.
 libc = { version = "0.2.155", default-features = false }
@@ -35,8 +56,11 @@ rustix-dlmalloc = { version = "0.2.1", optional = true }
 rustix-openpty = "0.2.0"
 bitflags = { version = "2.4.1", default-features = false }
 printf-compat = { version = "0.5.0", default-features = false }
-num-complex = { version = "0.4.4", default-features = false, features = ["libm"] }
+num-complex = { version = "0.4.4", default-features = false, features = [
+    "libm",
+] }
 posix-regex = { version = "0.1.1", features = ["no_std"] }
+syscalls = { version = "0.8.1", default-features = false }
 
 # Special dependencies used in rustc-dep-of-std mode.
 core = { version = "1.0.0", optional = true, package = "rustc-std-workspace-core" }
@@ -91,12 +115,7 @@ experimental-relocate = ["origin/experimental-relocate"]
 
 # A feature that pulls in all the individual features needed to use
 # c-scape to write Rust programs completely implemented in Rust.
-eyra = [
-    "take-charge",
-    "thread",
-    "call-main",
-    "malloc-via-crates",
-]
+eyra = ["take-charge", "thread", "call-main", "malloc-via-crates"]
 
 # One of the following two features must be enabled:
 
@@ -120,11 +139,7 @@ malloc-via-crates = ["rustix-dlmalloc/global"]
 threadsafe-setenv = []
 
 # Special feature for use when c-scape is a dependency of std.
-rustc-dep-of-std = [
-    "dep:core",
-    "dep:alloc",
-    "rustix/rustc-dep-of-std",
-]
+rustc-dep-of-std = ["dep:core", "dep:alloc", "rustix/rustc-dep-of-std"]
 
 # Enable `todo!()` stubs for not-yet-implemented functions.
 todo = []
