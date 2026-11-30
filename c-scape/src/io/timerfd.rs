@@ -27,7 +27,7 @@ unsafe extern "C" fn timerfd_create(clockid: c_int, flags: c_int) -> c_int {
 
 #[cfg_attr(
     any(gnu_time_bits64, musl_redir_time64),
-    link_name = "__timerfd_settime64"
+    export_name = "__timerfd_settime64"
 )]
 #[no_mangle]
 unsafe extern "C" fn timerfd_settime(

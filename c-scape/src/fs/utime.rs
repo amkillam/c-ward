@@ -51,6 +51,8 @@ unsafe extern "C" fn futimens(fd: c_int, times: *const libc::timespec) -> c_int 
     }
 }
 
+#[cfg_attr(gnu_time_bits64, export_name = "__utimensat64")]
+#[cfg_attr(musl_redir_time64, export_name = "__utimensat_time64")]
 #[no_mangle]
 unsafe extern "C" fn utimensat(
     fd: c_int,
@@ -74,9 +76,9 @@ unsafe extern "C" fn utimensat(
     }
 }
 
-#[cfg_attr(target_os = "netbsd", link_name = "__utimes50")]
-#[cfg_attr(gnu_time_bits64, link_name = "__utimes64")]
-#[cfg_attr(musl_redir_time64, link_name = "__utimes_time64")]
+#[cfg_attr(target_os = "netbsd", export_name = "__utimes50")]
+#[cfg_attr(gnu_time_bits64, export_name = "__utimes64")]
+#[cfg_attr(musl_redir_time64, export_name = "__utimes_time64")]
 #[no_mangle]
 unsafe extern "C" fn utimes(path: *const c_char, times: *const libc::timeval) -> c_int {
     libc!(libc::utimes(path, times));
@@ -110,9 +112,9 @@ unsafe extern "C" fn utimes(path: *const c_char, times: *const libc::timeval) ->
     )
 }
 
-#[cfg_attr(gnu_time_bits64, link_name = "__lutimes64")]
-#[cfg_attr(musl_redir_time64, link_name = "__lutimes_time64")]
-#[cfg_attr(target_os = "netbsd", link_name = "__lutimes50")]
+#[cfg_attr(gnu_time_bits64, export_name = "__lutimes64")]
+#[cfg_attr(musl_redir_time64, export_name = "__lutimes_time64")]
+#[cfg_attr(target_os = "netbsd", export_name = "__lutimes50")]
 #[no_mangle]
 unsafe extern "C" fn lutimes(path: *const c_char, times: *const libc::timeval) -> c_int {
     libc!(libc::lutimes(path, times));
@@ -146,9 +148,9 @@ unsafe extern "C" fn lutimes(path: *const c_char, times: *const libc::timeval) -
     )
 }
 
-#[cfg_attr(gnu_time_bits64, link_name = "__futimes64")]
-#[cfg_attr(musl_redir_time64, link_name = "__futimes_time64")]
-#[cfg_attr(target_os = "netbsd", link_name = "__futimes50")]
+#[cfg_attr(gnu_time_bits64, export_name = "__futimes64")]
+#[cfg_attr(musl_redir_time64, export_name = "__futimes_time64")]
+#[cfg_attr(target_os = "netbsd", export_name = "__futimes50")]
 #[no_mangle]
 unsafe extern "C" fn futimes(fd: c_int, times: *const libc::timeval) -> c_int {
     libc!(libc::futimes(fd, times));

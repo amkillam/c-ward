@@ -62,6 +62,21 @@ fn rustix_stat_to_libc_stat64(
     Ok(stat)
 }
 
+#[cfg_attr(
+    all(target_os = "macos", any(target_arch = "x86", target_arch = "x86_64")),
+    export_name = "stat$INODE64"
+)]
+#[cfg_attr(target_os = "netbsd", export_name = "__stat50")]
+#[cfg_attr(
+    all(target_os = "freebsd", any(freebsd11, freebsd10)),
+    export_name = "stat@FBSD_1.0"
+)]
+#[cfg_attr(gnu_time_bits64, export_name = "__stat64_time64")]
+#[cfg_attr(
+    all(not(gnu_time_bits64), gnu_file_offset_bits64),
+    export_name = "stat64"
+)]
+#[cfg_attr(musl_redir_time64, export_name = "__stat_time64")]
 #[no_mangle]
 unsafe extern "C" fn stat(pathname: *const c_char, stat_: *mut libc::stat) -> c_int {
     libc!(libc::stat(pathname, stat_));
@@ -76,6 +91,21 @@ unsafe extern "C" fn stat64(pathname: *const c_char, stat_: *mut libc::stat64) -
     fstatat64(libc::AT_FDCWD, pathname, stat_, 0)
 }
 
+#[cfg_attr(
+    all(target_os = "macos", any(target_arch = "x86", target_arch = "x86_64")),
+    export_name = "lstat$INODE64"
+)]
+#[cfg_attr(target_os = "netbsd", export_name = "__lstat50")]
+#[cfg_attr(
+    all(target_os = "freebsd", any(freebsd11, freebsd10)),
+    export_name = "lstat@FBSD_1.0"
+)]
+#[cfg_attr(gnu_time_bits64, export_name = "__lstat64_time64")]
+#[cfg_attr(
+    all(not(gnu_time_bits64), gnu_file_offset_bits64),
+    export_name = "lstat64"
+)]
+#[cfg_attr(musl_redir_time64, export_name = "__lstat_time64")]
 #[no_mangle]
 unsafe extern "C" fn lstat(pathname: *const c_char, stat_: *mut libc::stat) -> c_int {
     libc!(libc::lstat(pathname, stat_));
@@ -83,6 +113,8 @@ unsafe extern "C" fn lstat(pathname: *const c_char, stat_: *mut libc::stat) -> c
     fstatat(libc::AT_FDCWD, pathname, stat_, libc::AT_SYMLINK_NOFOLLOW)
 }
 
+#[cfg_attr(gnu_time_bits64, export_name = "__lstat64_time64")]
+#[cfg(not(target_os = "l4re"))]
 #[no_mangle]
 unsafe extern "C" fn lstat64(pathname: *const c_char, stat_: *mut libc::stat64) -> c_int {
     libc!(libc::lstat64(pathname, stat_));
@@ -90,6 +122,21 @@ unsafe extern "C" fn lstat64(pathname: *const c_char, stat_: *mut libc::stat64) 
     fstatat64(libc::AT_FDCWD, pathname, stat_, libc::AT_SYMLINK_NOFOLLOW)
 }
 
+#[cfg_attr(
+    all(target_os = "macos", any(target_arch = "x86", target_arch = "x86_64")),
+    export_name = "fstatat$INODE64"
+)]
+#[cfg_attr(
+    all(target_os = "freebsd", any(freebsd11, freebsd10)),
+    export_name = "fstatat@FBSD_1.1"
+)]
+#[cfg_attr(gnu_time_bits64, export_name = "__fstatat64_time64")]
+#[cfg_attr(
+    all(not(gnu_time_bits64), gnu_file_offset_bits64),
+    export_name = "fstatat64"
+)]
+#[cfg(not(target_os = "l4re"))]
+#[cfg_attr(musl_redir_time64, export_name = "__fstatat_time64")]
 #[no_mangle]
 unsafe extern "C" fn fstatat(
     fd: c_int,
@@ -144,6 +191,21 @@ unsafe extern "C" fn fstatat64(
     }
 }
 
+#[cfg_attr(
+    all(target_os = "macos", any(target_arch = "x86", target_arch = "x86_64")),
+    export_name = "fstat$INODE64"
+)]
+#[cfg_attr(target_os = "netbsd", export_name = "__fstat50")]
+#[cfg_attr(
+    all(target_os = "freebsd", any(freebsd11, freebsd10)),
+    export_name = "fstat@FBSD_1.0"
+)]
+#[cfg_attr(gnu_time_bits64, export_name = "__fstat64_time64")]
+#[cfg_attr(
+    all(not(gnu_time_bits64), gnu_file_offset_bits64),
+    export_name = "fstat64"
+)]
+#[cfg_attr(musl_redir_time64, export_name = "__fstat_time64")]
 #[no_mangle]
 unsafe extern "C" fn fstat(fd: c_int, stat_: *mut libc::stat) -> c_int {
     libc!(libc::fstat(fd, stat_));
