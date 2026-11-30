@@ -296,7 +296,7 @@ unsafe extern "C" fn fseek(file: *mut libc::FILE, offset: c_long, whence: c_int)
 
     let mut file = (*file.cast::<FILE>()).locked.lock();
 
-    let r = libc::lseek(file.fd, offset, whence);
+    let r = libc::lseek(file.fd, offset as off_t, whence);
 
     if r == -1 {
         file.error = true;
