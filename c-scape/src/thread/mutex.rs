@@ -53,7 +53,7 @@ unsafe extern "C" fn pthread_mutexattr_init(attr: *mut PthreadMutexattrT) -> c_i
         attr,
         PthreadMutexattrT {
             kind: AtomicU32::new(libc::PTHREAD_MUTEX_DEFAULT as u32),
-            #[cfg(target_arch = "aarch64")]
+            #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
             pad0: 0,
         },
     );
@@ -196,7 +196,13 @@ libc_type!(PthreadCondT, pthread_cond_t);
     target_arch = "x86",
     target_arch = "x86_64",
     target_arch = "arm",
-    all(target_arch = "aarch64", target_pointer_width = "32"),
+    all(
+        target_arch = "aarch64",
+        any(
+            all(target_pointer_width = "32", target_env = "gnu"),
+            not(target_env = "gnu")
+        )
+    ),
     target_arch = "riscv64",
 ))]
 const SIZEOF_PTHREAD_CONDATTR_T: usize = 4;

@@ -200,6 +200,17 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
                 syscalls::raw_syscall!(libc::SYS_tgkill, tgid, tid, sig),
             ))
         }
+        #[cfg(not(any(
+            target_arch = "aarch64",
+            target_arch = "riscv32",
+            target_arch = "riscv64",
+            target_arch = "loongarch64",
+            target_arch = "arc",
+            target_arch = "csky",
+            target_arch = "hexagon",
+            target_arch = "nios2",
+            target_arch = "or1k"
+        )))]
         libc::SYS_access => {
             let pathname = args.next_arg::<*const libc::c_char>();
             let mode = args.next_arg::<c_int>();
