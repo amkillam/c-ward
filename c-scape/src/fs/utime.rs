@@ -74,6 +74,9 @@ unsafe extern "C" fn utimensat(
     }
 }
 
+#[cfg_attr(target_os = "netbsd", link_name = "__utimes50")]
+#[cfg_attr(gnu_time_bits64, link_name = "__utimes64")]
+#[cfg_attr(musl_redir_time64, link_name = "__utimes_time64")]
 #[no_mangle]
 unsafe extern "C" fn utimes(path: *const c_char, times: *const libc::timeval) -> c_int {
     libc!(libc::utimes(path, times));
@@ -82,11 +85,11 @@ unsafe extern "C" fn utimes(path: *const c_char, times: *const libc::timeval) ->
 
     let times = times.cast::<[libc::timeval; 2]>();
     if !times.is_null() {
-        for i in 0..2 {
-            arr[i].tv_sec = (*times)[i].tv_sec;
+        for (i, item) in arr.iter_mut().enumerate() {
+            item.tv_sec = (*times)[i].tv_sec;
 
             match (*times)[i].tv_usec.checked_mul(1000) {
-                Some(t) => arr[i].tv_nsec = t,
+                Some(t) => item.tv_nsec = t as _,
                 None => {
                     set_errno(Errno(libc::EINVAL));
                     return -1;
@@ -107,6 +110,9 @@ unsafe extern "C" fn utimes(path: *const c_char, times: *const libc::timeval) ->
     )
 }
 
+#[cfg_attr(gnu_time_bits64, link_name = "__lutimes64")]
+#[cfg_attr(musl_redir_time64, link_name = "__lutimes_time64")]
+#[cfg_attr(target_os = "netbsd", link_name = "__lutimes50")]
 #[no_mangle]
 unsafe extern "C" fn lutimes(path: *const c_char, times: *const libc::timeval) -> c_int {
     libc!(libc::lutimes(path, times));
@@ -115,11 +121,11 @@ unsafe extern "C" fn lutimes(path: *const c_char, times: *const libc::timeval) -
 
     let times = times.cast::<[libc::timeval; 2]>();
     if !times.is_null() {
-        for i in 0..2 {
-            arr[i].tv_sec = (*times)[i].tv_sec;
+        for (i, item) in arr.iter_mut().enumerate() {
+            item.tv_sec = (*times)[i].tv_sec;
 
             match (*times)[i].tv_usec.checked_mul(1000) {
-                Some(t) => arr[i].tv_nsec = t,
+                Some(t) => item.tv_nsec = t as _,
                 None => {
                     set_errno(Errno(libc::EINVAL));
                     return -1;
@@ -140,6 +146,9 @@ unsafe extern "C" fn lutimes(path: *const c_char, times: *const libc::timeval) -
     )
 }
 
+#[cfg_attr(gnu_time_bits64, link_name = "__futimes64")]
+#[cfg_attr(musl_redir_time64, link_name = "__futimes_time64")]
+#[cfg_attr(target_os = "netbsd", link_name = "__futimes50")]
 #[no_mangle]
 unsafe extern "C" fn futimes(fd: c_int, times: *const libc::timeval) -> c_int {
     libc!(libc::futimes(fd, times));
@@ -148,11 +157,11 @@ unsafe extern "C" fn futimes(fd: c_int, times: *const libc::timeval) -> c_int {
 
     let times = times.cast::<[libc::timeval; 2]>();
     if !times.is_null() {
-        for i in 0..2 {
-            arr[i].tv_sec = (*times)[i].tv_sec;
+        for (i, item) in arr.iter_mut().enumerate() {
+            item.tv_sec = (*times)[i].tv_sec;
 
             match (*times)[i].tv_usec.checked_mul(1000) {
-                Some(t) => arr[i].tv_nsec = t,
+                Some(t) => item.tv_nsec = t as _,
                 None => {
                     set_errno(Errno(libc::EINVAL));
                     return -1;

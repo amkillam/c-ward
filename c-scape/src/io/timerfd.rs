@@ -25,6 +25,10 @@ unsafe extern "C" fn timerfd_create(clockid: c_int, flags: c_int) -> c_int {
     }
 }
 
+#[cfg_attr(
+    any(gnu_time_bits64, musl_redir_time64),
+    link_name = "__timerfd_settime64"
+)]
 #[no_mangle]
 unsafe extern "C" fn timerfd_settime(
     fd: c_int,
@@ -37,10 +41,12 @@ unsafe extern "C" fn timerfd_settime(
     let new_value = new_value.read();
     let new_value = rustix::time::Itimerspec {
         it_interval: rustix::time::Timespec {
+            #[allow(clippy::useless_conversion)]
             tv_sec: new_value.it_interval.tv_sec.into(),
             tv_nsec: new_value.it_interval.tv_nsec as _,
         },
         it_value: rustix::time::Timespec {
+            #[allow(clippy::useless_conversion)]
             tv_sec: new_value.it_value.tv_sec.into(),
             tv_nsec: new_value.it_value.tv_nsec as _,
         },
@@ -53,15 +59,17 @@ unsafe extern "C" fn timerfd_settime(
     )) {
         Some(value) => {
             if !old_value.is_null() {
+                let mut it_interval: libc::timespec = unsafe { core::mem::zeroed() };
+                it_interval.tv_sec = value.it_interval.tv_sec as _;
+                it_interval.tv_nsec = value.it_interval.tv_nsec as _;
+
+                let mut it_value: libc::timespec = unsafe { core::mem::zeroed() };
+                it_value.tv_sec = value.it_value.tv_sec as _;
+                it_value.tv_nsec = value.it_value.tv_nsec as _;
+
                 let value = libc::itimerspec {
-                    it_interval: libc::timespec {
-                        tv_sec: value.it_interval.tv_sec as _,
-                        tv_nsec: value.it_interval.tv_nsec as _,
-                    },
-                    it_value: libc::timespec {
-                        tv_sec: value.it_value.tv_sec as _,
-                        tv_nsec: value.it_value.tv_nsec as _,
-                    },
+                    it_interval,
+                    it_value,
                 };
                 old_value.write(value);
             }

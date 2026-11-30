@@ -11,7 +11,7 @@ macro_rules! checked_cast {
         let src_ptr = $ptr;
         let target_ptr = src_ptr.cast();
 
-        #[allow(unnecessary_transmutes)]
+        #[allow(unnecessary_transmutes, clippy::missing_transmute_annotations)]
         if false {
             let target = crate::use_libc::Pad::new(core::ptr::read(target_ptr));
 

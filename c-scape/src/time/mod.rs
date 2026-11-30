@@ -8,8 +8,11 @@ fn rustix_timespec_to_libc_timespec(
 ) -> Result<libc::timespec, core::num::TryFromIntError> {
     // SAFETY: libc structs can be zero-initialized freely
     let mut time: libc::timespec = unsafe { core::mem::zeroed() };
-    time.tv_sec = rustix_time.tv_sec.try_into()?;
-    time.tv_nsec = rustix_time.tv_nsec.try_into()?;
+    #[allow(clippy::useless_conversion)]
+    {
+        time.tv_sec = rustix_time.tv_sec.try_into()?;
+        time.tv_nsec = rustix_time.tv_nsec.try_into()?;
+    }
     Ok(time)
 }
 
@@ -127,7 +130,7 @@ unsafe fn _gettimeofday(t: *mut libc::timeval) -> c_int {
 
     if !t.is_null() {
         (*t).tv_sec = ts.tv_sec;
-        (*t).tv_usec = ts.tv_nsec / 1000;
+        (*t).tv_usec = (ts.tv_nsec / 1000) as _;
     }
 
     0
@@ -138,6 +141,7 @@ unsafe extern "C" fn nanosleep(req: *const libc::timespec, rem: *mut libc::times
     libc!(libc::nanosleep(req, rem));
 
     let req = rustix::time::Timespec {
+        #[allow(clippy::useless_conversion)]
         tv_sec: (*req).tv_sec.into(),
         tv_nsec: (*req).tv_nsec as _,
     };
@@ -145,10 +149,14 @@ unsafe extern "C" fn nanosleep(req: *const libc::timespec, rem: *mut libc::times
         rustix::thread::NanosleepRelativeResult::Ok => 0,
         rustix::thread::NanosleepRelativeResult::Interrupted(remaining) => {
             if !rem.is_null() {
-                *rem = libc::timespec {
-                    tv_sec: remaining.tv_sec.try_into().unwrap(),
-                    tv_nsec: remaining.tv_nsec as _,
-                };
+                let mut new_rem: libc::timespec = unsafe { core::mem::zeroed() };
+                #[allow(clippy::useless_conversion)]
+                {
+                    new_rem.tv_sec = remaining.tv_sec.try_into().unwrap();
+                }
+                new_rem.tv_nsec = remaining.tv_nsec as _;
+
+                *rem = new_rem;
             }
             set_errno(Errno(libc::EINTR));
             -1
@@ -181,6 +189,7 @@ unsafe extern "C" fn clock_nanosleep(
     };
 
     let req = rustix::time::Timespec {
+        #[allow(clippy::useless_conversion)]
         tv_sec: (*req).tv_sec.into(),
         tv_nsec: (*req).tv_nsec as _,
     };
@@ -194,10 +203,14 @@ unsafe extern "C" fn clock_nanosleep(
             rustix::thread::NanosleepRelativeResult::Ok => 0,
             rustix::thread::NanosleepRelativeResult::Interrupted(remaining) => {
                 if !rem.is_null() {
-                    *rem = libc::timespec {
-                        tv_sec: remaining.tv_sec.try_into().unwrap(),
-                        tv_nsec: remaining.tv_nsec as _,
-                    };
+                    let mut new_rem: libc::timespec = unsafe { core::mem::zeroed() };
+                    #[allow(clippy::useless_conversion)]
+                    {
+                        new_rem.tv_sec = remaining.tv_sec.try_into().unwrap();
+                    }
+                    new_rem.tv_nsec = remaining.tv_nsec as _;
+
+                    *rem = new_rem;
                 }
                 libc::EINTR
             }
@@ -256,6 +269,7 @@ unsafe extern "C" fn clock_settime(id: c_int, tp: *mut libc::timespec) -> c_int 
     };
 
     let timespec = rustix::time::Timespec {
+        #[allow(clippy::useless_conversion)]
         tv_sec: (*tp).tv_sec.into(),
         tv_nsec: (*tp).tv_nsec as _,
     };
@@ -279,6 +293,7 @@ unsafe extern "C" fn clock() -> libc::clock_t {
 
     let time = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
 
+    #[allow(clippy::useless_conversion)]
     time.tv_sec
         .checked_mul(1_000_000)
         .map(|usec| usec + time.tv_nsec / 1000)

@@ -13,22 +13,52 @@ fn rustix_stat_to_libc_stat(
 ) -> Result<libc::stat, core::num::TryFromIntError> {
     // SAFETY: libc structs can be zero-initialized freely
     let mut stat: libc::stat = unsafe { core::mem::zeroed() };
-    stat.st_dev = rustix_stat.st_dev.try_into()?;
-    stat.st_ino = rustix_stat.st_ino.try_into()?;
-    stat.st_nlink = rustix_stat.st_nlink.try_into()?;
-    stat.st_mode = rustix_stat.st_mode.try_into()?;
-    stat.st_uid = rustix_stat.st_uid.try_into()?;
-    stat.st_gid = rustix_stat.st_gid.try_into()?;
-    stat.st_rdev = rustix_stat.st_rdev.try_into()?;
-    stat.st_size = rustix_stat.st_size.try_into()?;
-    stat.st_blksize = rustix_stat.st_blksize.try_into()?;
-    stat.st_blocks = rustix_stat.st_blocks.try_into()?;
-    stat.st_atime = rustix_stat.st_atime.try_into()?;
-    stat.st_atime_nsec = rustix_stat.st_atime_nsec.try_into()?;
-    stat.st_mtime = rustix_stat.st_mtime.try_into()?;
-    stat.st_mtime_nsec = rustix_stat.st_mtime_nsec.try_into()?;
-    stat.st_ctime = rustix_stat.st_ctime as crate::time_t;
-    stat.st_ctime_nsec = rustix_stat.st_ctime_nsec.try_into()?;
+    #[allow(clippy::useless_conversion)]
+    {
+        stat.st_dev = rustix_stat.st_dev.try_into()?;
+        stat.st_ino = rustix_stat.st_ino.try_into()?;
+        stat.st_nlink = rustix_stat.st_nlink.try_into()?;
+        stat.st_mode = rustix_stat.st_mode.try_into()?;
+        stat.st_uid = rustix_stat.st_uid.try_into()?;
+        stat.st_gid = rustix_stat.st_gid.try_into()?;
+        stat.st_rdev = rustix_stat.st_rdev.try_into()?;
+        stat.st_size = rustix_stat.st_size.try_into()?;
+        stat.st_blksize = rustix_stat.st_blksize.try_into()?;
+        stat.st_blocks = rustix_stat.st_blocks.try_into()?;
+        stat.st_atime = rustix_stat.st_atime.try_into()?;
+        stat.st_atime_nsec = rustix_stat.st_atime_nsec.try_into()?;
+        stat.st_mtime = rustix_stat.st_mtime.try_into()?;
+        stat.st_mtime_nsec = rustix_stat.st_mtime_nsec.try_into()?;
+        stat.st_ctime = rustix_stat.st_ctime as crate::time_t;
+        stat.st_ctime_nsec = rustix_stat.st_ctime_nsec.try_into()?;
+    }
+    Ok(stat)
+}
+
+fn rustix_stat_to_libc_stat64(
+    rustix_stat: rustix::fs::Stat,
+) -> Result<libc::stat64, core::num::TryFromIntError> {
+    // SAFETY: libc structs can be zero-initialized freely
+    let mut stat: libc::stat64 = unsafe { core::mem::zeroed() };
+    #[allow(clippy::useless_conversion)]
+    {
+        stat.st_dev = rustix_stat.st_dev.try_into()?;
+        stat.st_ino = rustix_stat.st_ino.try_into()?;
+        stat.st_nlink = rustix_stat.st_nlink.try_into()?;
+        stat.st_mode = rustix_stat.st_mode.try_into()?;
+        stat.st_uid = rustix_stat.st_uid.try_into()?;
+        stat.st_gid = rustix_stat.st_gid.try_into()?;
+        stat.st_rdev = rustix_stat.st_rdev.try_into()?;
+        stat.st_size = rustix_stat.st_size.try_into()?;
+        stat.st_blksize = rustix_stat.st_blksize.try_into()?;
+        stat.st_blocks = rustix_stat.st_blocks.try_into()?;
+        stat.st_atime = rustix_stat.st_atime.try_into()?;
+        stat.st_atime_nsec = rustix_stat.st_atime_nsec.try_into()?;
+        stat.st_mtime = rustix_stat.st_mtime.try_into()?;
+        stat.st_mtime_nsec = rustix_stat.st_mtime_nsec.try_into()?;
+        stat.st_ctime = rustix_stat.st_ctime as crate::time_t;
+        stat.st_ctime_nsec = rustix_stat.st_ctime_nsec.try_into()?;
+    }
     Ok(stat)
 }
 
@@ -100,8 +130,6 @@ unsafe extern "C" fn fstatat64(
 ) -> c_int {
     libc!(libc::fstatat64(fd, pathname, stat_, flags));
 
-    let stat_: *mut rustix::fs::Stat = checked_cast!(stat_);
-
     let flags = AtFlags::from_bits(flags as _).unwrap();
     match convert_res(rustix::fs::statat(
         BorrowedFd::borrow_raw(fd),
@@ -109,7 +137,7 @@ unsafe extern "C" fn fstatat64(
         flags,
     )) {
         Some(r) => {
-            *stat_ = r;
+            *stat_ = rustix_stat_to_libc_stat64(r).unwrap();
             0
         }
         None => -1,
@@ -140,11 +168,10 @@ unsafe extern "C" fn fstat(fd: c_int, stat_: *mut libc::stat) -> c_int {
 #[no_mangle]
 unsafe extern "C" fn fstat64(fd: c_int, stat_: *mut libc::stat64) -> c_int {
     libc!(libc::fstat64(fd, stat_));
-    let stat_: *mut rustix::fs::Stat = checked_cast!(stat_);
 
     match convert_res(rustix::fs::fstat(BorrowedFd::borrow_raw(fd))) {
         Some(r) => {
-            *stat_ = r;
+            *stat_ = rustix_stat_to_libc_stat64(r).unwrap();
             0
         }
         None => -1,
@@ -174,15 +201,18 @@ unsafe extern "C" fn statfs(path: *const c_char, stat_: *mut libc::statfs) -> c_
             #[cfg(target_os = "linux")]
             {
                 let mut converted = core::mem::zeroed::<libc::statfs>();
-                converted.f_type = r.f_type.try_into().unwrap();
-                converted.f_bsize = r.f_bsize.try_into().unwrap();
-                converted.f_blocks = r.f_blocks.try_into().unwrap();
-                converted.f_bfree = r.f_bfree.try_into().unwrap();
-                converted.f_bavail = r.f_bavail.try_into().unwrap();
-                converted.f_files = r.f_files.try_into().unwrap();
-                converted.f_ffree = r.f_ffree.try_into().unwrap();
-                converted.f_namelen = r.f_namelen.try_into().unwrap();
-                converted.f_frsize = r.f_frsize.try_into().unwrap();
+                #[allow(clippy::useless_conversion)]
+                {
+                    converted.f_type = r.f_type.try_into().unwrap();
+                    converted.f_bsize = r.f_bsize.try_into().unwrap();
+                    converted.f_blocks = r.f_blocks.try_into().unwrap();
+                    converted.f_bfree = r.f_bfree.try_into().unwrap();
+                    converted.f_bavail = r.f_bavail.try_into().unwrap();
+                    converted.f_files = r.f_files.try_into().unwrap();
+                    converted.f_ffree = r.f_ffree.try_into().unwrap();
+                    converted.f_namelen = r.f_namelen.try_into().unwrap();
+                    converted.f_frsize = r.f_frsize.try_into().unwrap();
+                }
 
                 // The libc crate declares `f_fsid` with private fields,
                 // perhaps because who even knows what this field means,
@@ -231,15 +261,18 @@ unsafe extern "C" fn fstatfs(fd: c_int, stat_: *mut libc::statfs) -> c_int {
             #[cfg(target_os = "linux")]
             {
                 let mut converted = core::mem::zeroed::<libc::statfs>();
-                converted.f_type = r.f_type.try_into().unwrap();
-                converted.f_bsize = r.f_bsize.try_into().unwrap();
-                converted.f_blocks = r.f_blocks.try_into().unwrap();
-                converted.f_bfree = r.f_bfree.try_into().unwrap();
-                converted.f_bavail = r.f_bavail.try_into().unwrap();
-                converted.f_files = r.f_files.try_into().unwrap();
-                converted.f_ffree = r.f_ffree.try_into().unwrap();
-                converted.f_namelen = r.f_namelen.try_into().unwrap();
-                converted.f_frsize = r.f_frsize.try_into().unwrap();
+                #[allow(clippy::useless_conversion)]
+                {
+                    converted.f_type = r.f_type.try_into().unwrap();
+                    converted.f_bsize = r.f_bsize.try_into().unwrap();
+                    converted.f_blocks = r.f_blocks.try_into().unwrap();
+                    converted.f_bfree = r.f_bfree.try_into().unwrap();
+                    converted.f_bavail = r.f_bavail.try_into().unwrap();
+                    converted.f_files = r.f_files.try_into().unwrap();
+                    converted.f_ffree = r.f_ffree.try_into().unwrap();
+                    converted.f_namelen = r.f_namelen.try_into().unwrap();
+                    converted.f_frsize = r.f_frsize.try_into().unwrap();
+                }
 
                 // The libc crate declares `f_fsid` with private fields,
                 // perhaps because who even knows what this field means,
