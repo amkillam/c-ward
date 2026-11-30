@@ -13,8 +13,12 @@ fn rustix_timespec_to_libc_timespec(
     Ok(time)
 }
 
+#[cfg_attr(
+    any(gnu_time_bits64, musl_redir_time64),
+    link_name = "__clock_gettime64"
+)]
 #[no_mangle]
-unsafe extern "C" fn clock_gettime(id: c_int, tp: *mut libc::timespec) -> c_int {
+unsafe extern "C" fn clock_gettime(id: libc::clockid_t, tp: *mut libc::timespec) -> c_int {
     libc!(libc::clock_gettime(id, tp));
 
     let id = match id {

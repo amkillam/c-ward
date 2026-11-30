@@ -4,6 +4,10 @@ use crate::syscall_ret::syscall_ret_int;
 
 const TIME_T_WIDTH_GT_LONG: bool =
     core::mem::size_of::<libc::time_t>() > core::mem::size_of::<c_long>();
+
+#[cfg_attr(target_os = "netbsd", link_name = "__getrusage50")]
+#[cfg_attr(gnu_time_bits64, link_name = "__getrusage64")]
+#[cfg_attr(musl_redir_time64, link_name = "__getrusage_time64")]
 #[no_mangle]
 unsafe extern "C" fn getrusage(who: c_int, ru: *mut libc::rusage) -> c_int {
     libc!(libc::getrusage(who, ru));
