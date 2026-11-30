@@ -69,7 +69,7 @@ unsafe extern "C" fn strerror_r(errnum: c_int, buf: *mut c_char, buflen: usize) 
     if __xpg_strerror_r(errnum, buf, buflen) == 0 {
         buf
     } else {
-        null_mut()
+        core::ptr::null_mut()
     }
 }
 
