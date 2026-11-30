@@ -22,15 +22,21 @@ unsafe fn timestamp_from_timespecs(times: *const [libc::timespec; 2]) -> Timesta
     };
 
     if !times.is_null() {
-        timestamps.last_access.tv_sec = (*times)[0].tv_sec.into();
-        timestamps.last_access.tv_nsec = (*times)[0].tv_nsec.into();
-        timestamps.last_modification.tv_sec = (*times)[1].tv_sec.into();
-        timestamps.last_modification.tv_nsec = (*times)[1].tv_nsec.into();
+        #[allow(clippy::useless_conversion)]
+        {
+            timestamps.last_access.tv_sec = (*times)[0].tv_sec.into();
+            timestamps.last_access.tv_nsec = (*times)[0].tv_nsec.into();
+            timestamps.last_modification.tv_sec = (*times)[1].tv_sec.into();
+            timestamps.last_modification.tv_nsec = (*times)[1].tv_nsec.into();
+        }
     }
 
     timestamps
 }
 
+#[cfg_attr(gnu_time_bits64, export_name = "__futimens64")]
+#[cfg_attr(musl_redir_time64, export_name = "__futimens_time64")]
+#[cfg(not(target_os = "l4re"))]
 #[no_mangle]
 unsafe extern "C" fn futimens(fd: c_int, times: *const libc::timespec) -> c_int {
     libc!(libc::futimens(fd, times));
@@ -182,6 +188,8 @@ unsafe extern "C" fn futimes(fd: c_int, times: *const libc::timeval) -> c_int {
     )
 }
 
+#[cfg_attr(target_os = "netbsd", export_name = "__utime50")]
+#[cfg_attr(any(gnu_time_bits64, musl_redir_time64), export_name = "__utime64")]
 #[no_mangle]
 unsafe extern "C" fn utime(filename: *const c_char, buf: *const libc::utimbuf) -> c_int {
     libc!(libc::utime(filename, buf));

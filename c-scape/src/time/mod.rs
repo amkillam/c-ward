@@ -64,6 +64,9 @@ unsafe extern "C" fn clock_gettime(id: libc::clockid_t, tp: *mut libc::timespec)
     }
 }
 
+#[cfg_attr(target_os = "netbsd", export_name = "__clock_getres50")]
+#[cfg_attr(gnu_time_bits64, export_name = "__clock_getres64")]
+#[cfg_attr(musl_redir_time64, export_name = "__clock_getres_time64")]
 #[no_mangle]
 unsafe extern "C" fn clock_getres(id: c_int, tp: *mut libc::timespec) -> c_int {
     libc!(libc::clock_getres(id, tp));
@@ -88,6 +91,9 @@ unsafe extern "C" fn clock_getres(id: c_int, tp: *mut libc::timespec) -> c_int {
     }
 }
 
+#[cfg_attr(target_os = "netbsd", export_name = "__time50")]
+#[cfg_attr(any(gnu_time_bits64, musl_redir_time64), export_name = "__time64")]
+#[cfg_attr(not(musl32_time64), allow(deprecated))]
 #[no_mangle]
 unsafe extern "C" fn time(t: *mut libc::time_t) -> libc::time_t {
     libc!(libc::time(t));
@@ -105,6 +111,8 @@ unsafe extern "C" fn time(t: *mut libc::time_t) -> libc::time_t {
 }
 
 #[cfg(not(target_env = "musl"))]
+#[cfg_attr(target_os = "netbsd", export_name = "__gettimeofday50")]
+#[cfg_attr(gnu_time_bits64, export_name = "__gettimeofday64")]
 #[no_mangle]
 unsafe extern "C" fn gettimeofday(t: *mut libc::timeval, _tz: *mut libc::timezone) -> c_int {
     libc!(libc::gettimeofday(t, _tz));
@@ -112,6 +120,7 @@ unsafe extern "C" fn gettimeofday(t: *mut libc::timeval, _tz: *mut libc::timezon
 }
 
 #[cfg(target_env = "musl")]
+#[cfg_attr(musl_redir_time64, export_name = "__gettimeofday_time64")]
 #[no_mangle]
 unsafe extern "C" fn gettimeofday(t: *mut libc::timeval, _tz: *mut libc::c_void) -> c_int {
     libc!(libc::gettimeofday(t, _tz));
@@ -136,6 +145,13 @@ unsafe fn _gettimeofday(t: *mut libc::timeval) -> c_int {
     0
 }
 
+#[cfg_attr(
+    all(target_os = "macos", target_arch = "x86"),
+    export_name = "nanosleep$UNIX2003"
+)]
+#[cfg_attr(target_os = "netbsd", export_name = "__nanosleep50")]
+#[cfg_attr(gnu_time_bits64, export_name = "__nanosleep64")]
+#[cfg_attr(musl_redir_time64, export_name = "__nanosleep_time64")]
 #[no_mangle]
 unsafe extern "C" fn nanosleep(req: *const libc::timespec, rem: *mut libc::timespec) -> c_int {
     libc!(libc::nanosleep(req, rem));
@@ -168,6 +184,10 @@ unsafe extern "C" fn nanosleep(req: *const libc::timespec, rem: *mut libc::times
     }
 }
 
+#[cfg_attr(
+    any(gnu_time_bits64, musl_redir_time64),
+    export_name = "__clock_nanosleep_time64"
+)]
 #[no_mangle]
 unsafe extern "C" fn clock_nanosleep(
     clockid: libc::clockid_t,
@@ -221,6 +241,10 @@ unsafe extern "C" fn clock_nanosleep(
     }
 }
 
+#[cfg_attr(
+    all(target_os = "macos", target_arch = "x86"),
+    export_name = "sleep$UNIX2003"
+)]
 #[no_mangle]
 unsafe extern "C" fn sleep(seconds: c_uint) -> c_uint {
     libc!(libc::sleep(seconds));
@@ -236,6 +260,10 @@ unsafe extern "C" fn sleep(seconds: c_uint) -> c_uint {
     }
 }
 
+#[cfg_attr(
+    all(target_os = "macos", target_arch = "x86"),
+    export_name = "usleep$UNIX2003"
+)]
 #[no_mangle]
 unsafe extern "C" fn usleep(usec: libc::useconds_t) -> c_int {
     libc!(libc::usleep(usec));
@@ -258,6 +286,11 @@ unsafe extern "C" fn usleep(usec: libc::useconds_t) -> c_int {
     }
 }
 
+#[cfg_attr(target_os = "netbsd", export_name = "__clock_settime50")]
+#[cfg_attr(
+    any(gnu_time_bits64, musl_redir_time64),
+    export_name = "__clock_settime64"
+)]
 #[no_mangle]
 unsafe extern "C" fn clock_settime(id: c_int, tp: *mut libc::timespec) -> c_int {
     libc!(libc::clock_settime(id, tp));
@@ -280,6 +313,9 @@ unsafe extern "C" fn clock_settime(id: c_int, tp: *mut libc::timespec) -> c_int 
     }
 }
 
+#[cfg_attr(target_os = "netbsd", export_name = "__difftime50")]
+#[cfg_attr(any(gnu_time_bits64, musl_redir_time64), export_name = "__difftime64")]
+#[cfg_attr(not(musl32_time64), allow(deprecated))]
 #[no_mangle]
 unsafe extern "C" fn difftime(time1: libc::time_t, time0: libc::time_t) -> f64 {
     libc!(libc::difftime(time1, time0));
