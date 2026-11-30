@@ -7,6 +7,7 @@ use rustix::fd::BorrowedFd;
 unsafe extern "C" fn lseek(fd: c_int, offset: off_t, whence: c_int) -> off_t {
     libc!(libc::lseek(fd, offset, whence));
 
+    #[allow(clippy::useless_conversion)]
     match lseek64(fd, off64_t::from(offset), whence).try_into() {
         Ok(v) => v,
         Err(_) => {

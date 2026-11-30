@@ -22,7 +22,10 @@ struct PthreadMutexT {
     kind: AtomicU32,
     u: pthread_mutex_u,
     pad0: usize,
-    #[cfg(any(target_arch = "aarch64", target_arch = "x86"))]
+    #[cfg(any(
+        all(target_arch = "aarch64", target_env = "gnu"),
+        target_pointer_width = "32"
+    ))]
     pad1: usize,
 }
 libc_type!(PthreadMutexT, pthread_mutex_t);
@@ -31,7 +34,7 @@ libc_type!(PthreadMutexT, pthread_mutex_t);
 #[repr(C)]
 struct PthreadMutexattrT {
     kind: AtomicU32,
-    #[cfg(target_arch = "aarch64")]
+    #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
     pad0: u32,
 }
 libc_type!(PthreadMutexattrT, pthread_mutexattr_t);
@@ -198,7 +201,11 @@ libc_type!(PthreadCondT, pthread_cond_t);
 ))]
 const SIZEOF_PTHREAD_CONDATTR_T: usize = 4;
 
-#[cfg(all(target_arch = "aarch64", target_pointer_width = "64"))]
+#[cfg(all(
+    target_env = "gnu",
+    target_arch = "aarch64",
+    target_pointer_width = "64"
+))]
 const SIZEOF_PTHREAD_CONDATTR_T: usize = 8;
 
 #[repr(C, align(4))]
