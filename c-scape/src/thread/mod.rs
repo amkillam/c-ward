@@ -63,9 +63,15 @@ struct PthreadAttrT {
     pad0: usize,
     pad1: usize,
     pad2: usize,
-    #[cfg(any(target_arch = "aarch64", target_arch = "x86"))]
+    #[cfg(any(
+        all(target_arch = "aarch64", target_env = "gnu"),
+        target_pointer_width = "32"
+    ))]
     pad3: usize,
-    #[cfg(target_arch = "x86")]
+    #[cfg(any(
+        all(target_env = "gnu", target_arch = "x86"),
+        all(not(target_env = "gnu"), target_pointer_width = "32")
+    ))]
     pad4: usize,
 }
 libc_type!(PthreadAttrT, pthread_attr_t);
@@ -80,9 +86,15 @@ impl Default for PthreadAttrT {
             pad0: 0,
             pad1: 0,
             pad2: 0,
-            #[cfg(any(target_arch = "aarch64", target_arch = "x86"))]
+            #[cfg(any(
+                all(target_arch = "aarch64", target_env = "gnu"),
+                target_pointer_width = "32"
+            ))]
             pad3: 0,
-            #[cfg(target_arch = "x86")]
+            #[cfg(any(
+                all(target_env = "gnu", target_arch = "x86"),
+                all(not(target_env = "gnu"), target_pointer_width = "32")
+            ))]
             pad4: 0,
         }
     }
@@ -112,9 +124,15 @@ unsafe extern "C" fn pthread_getattr_np(thread: PthreadT, attr: *mut PthreadAttr
             pad0: 0,
             pad1: 0,
             pad2: 0,
-            #[cfg(any(target_arch = "aarch64", target_arch = "x86"))]
+            #[cfg(any(
+                all(target_arch = "aarch64", target_env = "gnu"),
+                target_pointer_width = "32"
+            ))]
             pad3: 0,
-            #[cfg(target_arch = "x86")]
+            #[cfg(any(
+                all(target_env = "gnu", target_arch = "x86"),
+                all(not(target_env = "gnu"), target_pointer_width = "32")
+            ))]
             pad4: 0,
         },
     );
@@ -243,9 +261,15 @@ unsafe extern "C" fn pthread_create(
         pad0: _,
         pad1: _,
         pad2: _,
-        #[cfg(any(target_arch = "aarch64", target_arch = "x86"))]
+        #[cfg(any(
+            all(target_arch = "aarch64", target_env = "gnu"),
+            target_pointer_width = "32"
+        ))]
             pad3: _,
-        #[cfg(target_arch = "x86")]
+        #[cfg(any(
+            all(target_env = "gnu", target_arch = "x86"),
+            all(not(target_env = "gnu"), target_pointer_width = "32")
+        ))]
             pad4: _,
     } = if attr.is_null() {
         PthreadAttrT::default()
