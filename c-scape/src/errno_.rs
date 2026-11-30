@@ -1,7 +1,7 @@
 use alloc::borrow::ToOwned;
 use alloc::format;
 use core::cell::SyncUnsafeCell;
-use core::ptr::{copy_nonoverlapping, null_mut};
+use core::ptr::copy_nonoverlapping;
 use libc::{c_char, c_int};
 
 /// Return the address of the thread-local `errno` state.

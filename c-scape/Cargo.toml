@@ -13,11 +13,11 @@ categories = ["no-std"]
 [build-dependencies]
 # Enable the cc dependency to build the empty `libc.a` and similar libraries
 # from the empty.s source file, instead of using the prebuilt libraries.
-cc = { version = "1.0.68", optional = true }
+cc = { version = "1.12.0", optional = true }
 
 [dependencies]
-libm = "0.2.1"
-rustix = { version = "1.0.0", default-features = false, features = [
+libm = "0.2.16"
+rustix = { git = "https://github.com/amkillam/rustix", version = "*", default-features = false, features = [
     "event",
     "fs",
     "mm",
@@ -35,10 +35,12 @@ rustix = { version = "1.0.0", default-features = false, features = [
     "thread",
     "time",
 ] }
-rustix-futex-sync = { version = "0.4.0", features = ["atomic_usize"] }
-memoffset = "0.9.0"
-realpath-ext = { version = "0.1.0", default-features = false }
-origin = { version = "0.26.1", default-features = false, features = [
+rustix-futex-sync = { git = "https://github.com/amkillam/rustix-futex-sync", version = "*", features = [
+    "atomic_usize",
+] }
+memoffset = "0.9.1"
+realpath-ext = { version = "0.1.3", default-features = false }
+origin = { git = "https://github.com/amkillam/origin", version = "*", default-features = false, features = [
     "init-fini-arrays",
     "program-at-exit",
     "thread-at-exit",
@@ -47,31 +49,31 @@ origin = { version = "0.26.1", default-features = false, features = [
 ] }
 # We use the libc crate for C ABI types and constants, but we don't depend on
 # the actual platform libc.
-libc = { version = "0.2.155", default-features = false }
-errno = { version = "0.3.3", default-features = false }
-rand_pcg = "0.9.0"
-rand_core = { version = "0.9.3", features = ["os_rng"] }
-rand = { version = "0.9.0", default-features = false }
-rustix-dlmalloc = { version = "0.2.1", optional = true }
-rustix-openpty = "0.2.0"
-bitflags = { version = "2.4.1", default-features = false }
+libc = { version = "0.2.191", default-features = false }
+errno = { version = "0.3.15", default-features = false }
+rand_pcg = "0.10.3"
+rand_core = { version = "0.10.1", features = [] }
+rand = { version = "0.10.4", default-features = false, features = ["sys_rng"] }
+rustix-dlmalloc = { git = "https://github.com/amkillam/rustix-dlmalloc", version = "*", optional = true }
+rustix-openpty = { git = "https://github.com/amkillam/rustix-openpty", version = "*" }
+bitflags = { version = "2.13.2", default-features = false }
 printf-compat = { version = "0.5.0", default-features = false }
-num-complex = { version = "0.4.4", default-features = false, features = [
+num-complex = { version = "0.4.6", default-features = false, features = [
     "libm",
 ] }
-posix-regex = { version = "0.1.1", features = ["no_std"] }
+posix-regex = { version = "0.1.4", features = ["no_std"] }
 syscalls = { version = "0.8.1", default-features = false }
 
 # Special dependencies used in rustc-dep-of-std mode.
-core = { version = "1.0.0", optional = true, package = "rustc-std-workspace-core" }
-alloc = { version = "1.0.0", optional = true, package = "rustc-std-workspace-alloc" }
+core = { version = "1.0.1", optional = true, package = "rustc-std-workspace-core" }
+alloc = { version = "1.0.1", optional = true, package = "rustc-std-workspace-alloc" }
 
 # Enable "libc" and don't depend on "spin".
 # TODO: Eventually, we should propose a `fde-phdr-rustix` backend option to
 # upstream `unwinding` so that it doesn't need to go through `dl_iterate_phdr`,
 # but `fde-phdr-dl` works for now.
 [target.'cfg(not(target_arch = "arm"))'.dependencies.unwinding]
-version = "0.2.3"
+version = "0.2.11"
 default-features = false
 features = [
     "unwinder",
@@ -83,7 +85,7 @@ features = [
 ]
 
 [dev-dependencies]
-libc = "0.2.155"
+libc = "0.2.191"
 static_assertions = "1.1.0"
 
 [features]

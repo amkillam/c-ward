@@ -1,4 +1,4 @@
-use libc::{c_int, c_long};
+use libc::c_int;
 
 use crate::syscall_ret::syscall_ret_int;
 

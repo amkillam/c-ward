@@ -1,9 +1,7 @@
 [package]
 name = "c-ward"
 version = "0.22.3"
-authors = [
-    "Dan Gohman <dev@sunfishcode.online>",
-]
+authors = ["Dan Gohman <dev@sunfishcode.online>"]
 description = "An implementation of libc written in Rust"
 license = "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
 repository = "https://github.com/sunfishcode/c-ward"
@@ -16,7 +14,4 @@ assert_cmd = "2.0.12"
 libc = "0.2.155"
 
 [workspace]
-members = [
-  "c-scape",
-  "c-gull",
-]
+members = ["c-scape", "c-gull"]

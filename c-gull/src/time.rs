@@ -6,7 +6,7 @@ use alloc::ffi::CString;
 use core::cell::{OnceCell, SyncUnsafeCell};
 use core::ptr::{self, null_mut};
 use errno::{set_errno, Errno};
-use libc::{c_char, c_int, c_long, time_t, tm};
+use libc::{c_char, c_int, c_long, tm};
 use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard};
 use tz::timezone::TransitionRule;
@@ -40,7 +40,7 @@ core::arch::global_asm!(".globl __timezone", ".set __timezone, timezone");
 static TIMEZONE_NAMES: Mutex<OnceCell<HashSet<CString>>> = Mutex::new(OnceCell::new());
 
 #[no_mangle]
-unsafe extern "C" fn gmtime(time: *const time_t) -> *mut tm {
+unsafe extern "C" fn gmtime(time: *const libc::time_t) -> *mut tm {
     libc!(libc::gmtime(time));
 
     static TM: SyncUnsafeCell<SyncTm> = SyncUnsafeCell::new(SyncTm(blank_tm()));
@@ -48,7 +48,7 @@ unsafe extern "C" fn gmtime(time: *const time_t) -> *mut tm {
 }
 
 #[no_mangle]
-unsafe extern "C" fn gmtime_r(time: *const time_t, result: *mut tm) -> *mut tm {
+unsafe extern "C" fn gmtime_r(time: *const libc::time_t, result: *mut tm) -> *mut tm {
     libc!(libc::gmtime_r(time, result));
 
     let utc_time_type = LocalTimeType::utc();
@@ -67,7 +67,7 @@ unsafe extern "C" fn gmtime_r(time: *const time_t, result: *mut tm) -> *mut tm {
 }
 
 #[no_mangle]
-unsafe extern "C" fn localtime(time: *const time_t) -> *mut tm {
+unsafe extern "C" fn localtime(time: *const libc::time_t) -> *mut tm {
     libc!(libc::localtime(time));
 
     static TM: SyncUnsafeCell<SyncTm> = SyncUnsafeCell::new(SyncTm(blank_tm()));
@@ -75,7 +75,7 @@ unsafe extern "C" fn localtime(time: *const time_t) -> *mut tm {
 }
 
 #[no_mangle]
-unsafe extern "C" fn localtime_r(time: *const time_t, result: *mut tm) -> *mut tm {
+unsafe extern "C" fn localtime_r(time: *const libc::time_t, result: *mut tm) -> *mut tm {
     libc!(libc::localtime_r(time, result));
 
     let time_zone = match time_zone() {
@@ -194,7 +194,7 @@ fn tm_to_date_time(tm: &tm, time_zone: &TimeZone) -> Result<DateTime, Errno> {
 }
 
 #[no_mangle]
-unsafe extern "C" fn mktime(tm: *mut tm) -> time_t {
+unsafe extern "C" fn mktime(tm: *mut tm) -> libc::time_t {
     libc!(libc::mktime(tm));
 
     let mut lock = TIMEZONE_LOCK.lock().unwrap();
@@ -295,7 +295,7 @@ fn tz_error_to_errno(err: tz::Error) -> Errno {
 }
 
 #[no_mangle]
-unsafe extern "C" fn timegm(tm: *mut tm) -> time_t {
+unsafe extern "C" fn timegm(tm: *mut tm) -> libc::time_t {
     libc!(libc::timegm(tm));
 
     let time_zone_utc = TimeZone::utc();
@@ -320,7 +320,7 @@ unsafe extern "C" fn timegm(tm: *mut tm) -> time_t {
 }
 
 #[no_mangle]
-unsafe extern "C" fn timelocal(tm: *mut tm) -> time_t {
+unsafe extern "C" fn timelocal(tm: *mut tm) -> libc::time_t {
     //libc!(libc::timelocal(tm)); // TODO: upstream
 
     let time_zone = match time_zone() {

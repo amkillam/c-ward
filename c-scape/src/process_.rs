@@ -200,10 +200,7 @@ unsafe extern "C" fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c
         // `std` uses `dlsym` to dynamically detect feature availability; recognize
         // functions it asks for.
         match symbol.to_bytes() {
-            #[cfg(all(
-                any(target_os = "android", target_os = "linux"),
-                any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl"))
-            ))]
+            #[cfg(any(target_env = "gnu", target_env = "musl", target_os = "android"))]
             b"statx" => libc::statx as _,
             #[cfg(any(target_os = "android", target_os = "linux"))]
             b"getrandom" => libc::getrandom as _,

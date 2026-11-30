@@ -2,7 +2,7 @@ use core::ffi::CStr;
 use core::mem::size_of_val;
 use core::ptr::{addr_of, addr_of_mut, copy_nonoverlapping};
 use errno::{set_errno, Errno};
-use libc::{c_char, c_int, time_t};
+use libc::{c_char, c_int};
 use rustix::fd::BorrowedFd;
 use rustix::fs::AtFlags;
 
@@ -27,7 +27,7 @@ fn rustix_stat_to_libc_stat(
     stat.st_atime_nsec = rustix_stat.st_atime_nsec.try_into()?;
     stat.st_mtime = rustix_stat.st_mtime.try_into()?;
     stat.st_mtime_nsec = rustix_stat.st_mtime_nsec.try_into()?;
-    stat.st_ctime = rustix_stat.st_ctime as time_t;
+    stat.st_ctime = rustix_stat.st_ctime as crate::time_t;
     stat.st_ctime_nsec = rustix_stat.st_ctime_nsec.try_into()?;
     Ok(stat)
 }

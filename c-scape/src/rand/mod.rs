@@ -1,6 +1,6 @@
 use libc::{c_int, c_uint};
 
-use rand::Rng;
+use rand::RngExt;
 use rand_core::SeedableRng;
 use rand_pcg::Pcg32;
 

@@ -71,37 +71,14 @@ unsafe extern "C" fn syscall(number: c_long, mut args: ...) -> *mut c_void {
         }
         #[cfg(feature = "syscall-statx")]
         libc::SYS_statx => {
-            // libc::statx is feature-gated for non-musl environment in the
-            // `libc` crate.
-            #[cfg(not(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl"))))]
-            type StatxPtr = *mut u8;
-            #[cfg(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl")))]
-            type StatxPtr = *mut libc::statx;
-
             let dirfd = args.next_arg::<i32>();
             let path = args.next_arg::<*const libc::c_char>();
 
             let flags = args.next_arg::<c_int>();
             let mask = args.next_arg::<libc::c_uint>();
-            let statxbuf = args.next_arg::<StatxPtr>();
+            let statxbuf = args.next_arg::<*mut libc::statx>();
 
-            #[cfg(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl")))]
-            {
-                without_provenance_mut(libc::statx(dirfd, path, flags, mask, statxbuf) as _)
-            }
-            // This is implemented as of musl libc v1.2.3. Libc has not been updated, but we can use
-            // the raw syscall interface, just as musl libc does.
-            #[cfg(not(any(all(target_env = "musl", musl_v1_2_3), not(target_env = "musl"))))]
-            {
-                without_provenance_mut(syscalls::raw_syscall!(
-                    libc::SYS_statx,
-                    dirfd,
-                    path,
-                    flags,
-                    mask,
-                    statxbuf
-                ) as isize as usize)
-            }
+            without_provenance_mut(libc::statx(dirfd, path, flags, mask, statxbuf) as _)
         }
         libc::SYS_getrandom => {
             let buf = args.next_arg::<*mut c_void>();
