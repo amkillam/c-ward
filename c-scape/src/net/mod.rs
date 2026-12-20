@@ -931,12 +931,14 @@ unsafe extern "C" fn socketpair(
     }
 }
 
+#[cfg_attr(gnu_time_bits64, export_name = "__sendmmsg64")]
 #[no_mangle]
 unsafe extern "C" fn sendmmsg(
     sockfd: c_int,
     msgvec: *mut libc::mmsghdr,
     vlen: c_uint,
-    flags: c_int,
+    #[cfg(not(target_env = "gnu"))] flags: c_uint,
+    #[cfg(target_env = "gnu")] flags: c_int,
 ) -> c_int {
     libc!(libc::sendmmsg(sockfd, msgvec, vlen, flags));
 
@@ -945,7 +947,7 @@ unsafe extern "C" fn sendmmsg(
         let msgvec = slice::from_raw_parts_mut(msgvec, vlen as usize);
 
         for msg in msgvec {
-            let ret = sendmsg(sockfd, &msg.msg_hdr, flags);
+            let ret = sendmsg(sockfd, &msg.msg_hdr, flags as c_int);
             if ret < 0 {
                 // If some messages were already sent, return the count
                 // without overwriting errno (the error is effectively lost).
@@ -960,13 +962,15 @@ unsafe extern "C" fn sendmmsg(
     }
     sent as c_int
 }
-
+#[cfg_attr(gnu_time_bits64, export_name = "__recvmmsg64")]
+#[cfg_attr(musl_redir_time64, export_name = "__recvmmsg_time64")]
 #[no_mangle]
 unsafe extern "C" fn recvmmsg(
     sockfd: c_int,
     msgvec: *mut libc::mmsghdr,
     vlen: c_uint,
-    flags: c_int,
+    #[cfg(not(target_env = "gnu"))] flags: c_uint,
+    #[cfg(target_env = "gnu")] flags: c_int,
     timeout: *mut libc::timespec,
 ) -> c_int {
     libc!(libc::recvmmsg(sockfd, msgvec, vlen, flags, timeout));
@@ -1028,7 +1032,7 @@ unsafe extern "C" fn recvmmsg(
                 }
             }
 
-            let ret = recvmsg(sockfd, &mut msg.msg_hdr, flags);
+            let ret = recvmsg(sockfd, &mut msg.msg_hdr, flags as c_int);
             if ret < 0 {
                 // If at least one message was already received, the error
                 // is not reported and the count is returned.
@@ -1042,7 +1046,7 @@ unsafe extern "C" fn recvmmsg(
             received += 1;
 
             // MSG_WAITFORONE makes recvmmsg return after the first message.
-            if flags & libc::MSG_WAITFORONE != 0 {
+            if flags as c_int & libc::MSG_WAITFORONE != 0 {
                 break;
             }
         }
