@@ -12,7 +12,7 @@ use core::time::Duration;
 use errno::{set_errno, Errno};
 use libc::{c_int, c_uint, ssize_t};
 use rustix::event::{poll, PollFd, PollFlags};
-use rustix::fd::{BorrowedFd, IntoRawFd};
+use rustix::fd::{AsRawFd, BorrowedFd, IntoRawFd};
 use rustix::io;
 use rustix::net::addr::SocketAddrArg;
 use rustix::net::addr::SocketAddrStorage;
@@ -423,6 +423,7 @@ unsafe extern "C" fn setsockopt(
 ) -> c_int {
     use core::time::Duration;
     use rustix::net::sockopt::{self, Timeout};
+    use syscalls::{raw_syscall, Sysno};
 
     unsafe fn read_bool(optval: *const c_void, optlen: libc::socklen_t) -> bool {
         read(optval.cast::<c_int>(), optlen) != 0
@@ -485,6 +486,32 @@ unsafe extern "C" fn setsockopt(
         optval.read()
     }
 
+    /// Fallback for any option not explicitly handled below. This passes the
+    /// request directly to the kernel, so libc never panics on a valid
+    /// sockopt that it does not have a typed wrapper for.
+    unsafe fn raw_setsockopt(
+        fd: c_int,
+        level: c_int,
+        optname: c_int,
+        optval: *const c_void,
+        optlen: libc::socklen_t,
+    ) -> rustix::io::Result<()> {
+        let ret = raw_syscall!(
+            Sysno::setsockopt,
+            fd as usize,
+            level as usize,
+            optname as usize,
+            optval as usize,
+            optlen as usize
+        ) as isize;
+
+        if ret < 0 {
+            Err(rustix::io::Errno::from_raw_os_error((-ret) as i32))
+        } else {
+            Ok(())
+        }
+    }
+
     libc!(libc::setsockopt(fd, level, optname, optval, optlen));
 
     let fd = BorrowedFd::borrow_raw(fd);
@@ -520,7 +547,7 @@ unsafe extern "C" fn setsockopt(
             libc::SO_OOBINLINE => sockopt::set_socket_oobinline(fd, read_bool(optval, optlen)),
             libc::SO_REUSEPORT => sockopt::set_socket_reuseport(fd, read_bool(optval, optlen)),
             libc::SO_INCOMING_CPU => sockopt::set_socket_incoming_cpu(fd, read_u32(optval, optlen)),
-            _ => unimplemented!("unimplemented setsockopt SOL_SOCKET optname {:?}", optname),
+            _ => raw_setsockopt(fd.as_raw_fd(), level, optname, optval, optlen),
         },
         libc::IPPROTO_IP => match optname {
             libc::IP_TTL => sockopt::set_ip_ttl(fd, read_i32(optval, optlen) as u32),
@@ -585,7 +612,7 @@ unsafe extern "C" fn setsockopt(
             }
             libc::IP_RECVTOS => sockopt::set_ip_recvtos(fd, read_bool(optval, optlen)),
             libc::IP_FREEBIND => sockopt::set_ip_freebind(fd, read_bool(optval, optlen)),
-            _ => unimplemented!("unimplemented setsockopt IPPROTO_IP optname {:?}", optname),
+            _ => raw_setsockopt(fd.as_raw_fd(), level, optname, optval, optlen),
         },
         libc::IPPROTO_IPV6 => match optname {
             libc::IPV6_MULTICAST_LOOP => {
@@ -620,10 +647,7 @@ unsafe extern "C" fn setsockopt(
             libc::IPV6_RECVTCLASS => sockopt::set_ipv6_recvtclass(fd, read_bool(optval, optlen)),
             libc::IPV6_FREEBIND => sockopt::set_ipv6_freebind(fd, read_bool(optval, optlen)),
             libc::IPV6_TCLASS => sockopt::set_ipv6_tclass(fd, read_u32(optval, optlen)),
-            _ => unimplemented!(
-                "unimplemented setsockopt IPPROTO_IPV6 optname {:?}",
-                optname
-            ),
+            _ => raw_setsockopt(fd.as_raw_fd(), level, optname, optval, optlen),
         },
         libc::IPPROTO_TCP => match optname {
             libc::TCP_NODELAY => sockopt::set_tcp_nodelay(fd, read_bool(optval, optlen)),
@@ -665,13 +689,14 @@ unsafe extern "C" fn setsockopt(
                 sockopt::set_tcp_thin_linear_timeouts(fd, read_bool(optval, optlen))
             }
             libc::TCP_CORK => sockopt::set_tcp_cork(fd, read_bool(optval, optlen)),
-            _ => unimplemented!("unimplemented setsockopt IPPROTO_TCP optname {:?}", optname),
+            _ => raw_setsockopt(fd.as_raw_fd(), level, optname, optval, optlen),
         },
-        _ => unimplemented!(
-            "unimplemented setsockopt level {:?} optname {:?}",
-            level,
-            optname
-        ),
+
+        // IPPROTO_UDP (level 17) and every other level.
+        // This is the path that handles UDP_GRO (optname 104) and all
+        // other UDP, ICMPv6, netlink, packet, XDP, TIPC, Bluetooth, and
+        // RDS socket options.
+        _ => raw_setsockopt(fd.as_raw_fd(), level, optname, optval, optlen),
     };
     match convert_res(result) {
         Some(()) => 0,
