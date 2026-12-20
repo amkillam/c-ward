@@ -8,8 +8,10 @@ use core::mem::MaybeUninit;
 use core::num::NonZeroU32;
 use core::ptr::{addr_of, copy_nonoverlapping};
 use core::slice;
+use core::time::Duration;
 use errno::{set_errno, Errno};
 use libc::{c_int, c_uint, ssize_t};
+use rustix::event::{poll, PollFd, PollFlags};
 use rustix::fd::{BorrowedFd, IntoRawFd};
 use rustix::io;
 use rustix::net::addr::SocketAddrArg;
@@ -18,6 +20,7 @@ use rustix::net::{
     AddressFamily, Ipv4Addr, Ipv6Addr, Protocol, RecvAncillaryBuffer, RecvFlags, RecvMsg,
     SendAncillaryBuffer, SendFlags, Shutdown, SocketAddrAny, SocketFlags, SocketType,
 };
+use rustix::time::{clock_gettime, ClockId, Timespec};
 
 use crate::convert_res;
 
@@ -894,11 +897,7 @@ unsafe extern "C" fn socket(domain: c_int, type_: c_int, protocol: c_int) -> c_i
     let domain = AddressFamily::from_raw(domain as _);
     let flags = SocketFlags::from_bits_truncate(type_ as _);
     let type_ = SocketType::from_raw(type_ as u32 & !SocketFlags::all().bits());
-    let protocol = if let Some(protocol) = NonZeroU32::new(protocol as u32) {
-        Some(Protocol::from_raw(protocol))
-    } else {
-        None
-    };
+    let protocol = NonZeroU32::new(protocol as u32).map(Protocol::from_raw);
     match convert_res(rustix::net::socket_with(domain, type_, flags, protocol)) {
         Some(fd) => fd.into_raw_fd(),
         None => -1,
@@ -922,11 +921,7 @@ unsafe extern "C" fn socketpair(
     let domain = AddressFamily::from_raw(domain as _);
     let flags = SocketFlags::from_bits_truncate(type_ as _);
     let type_ = SocketType::from_raw(type_ as u32 & !SocketFlags::all().bits());
-    let protocol = if let Some(protocol) = NonZeroU32::new(protocol as u32) {
-        Some(Protocol::from_raw(protocol))
-    } else {
-        None
-    };
+    let protocol = NonZeroU32::new(protocol as u32).map(Protocol::from_raw);
     match convert_res(rustix::net::socketpair(domain, type_, flags, protocol)) {
         Some((fd0, fd1)) => {
             (*sv) = [fd0.into_raw_fd(), fd1.into_raw_fd()];
@@ -934,6 +929,125 @@ unsafe extern "C" fn socketpair(
         }
         None => -1,
     }
+}
+
+#[no_mangle]
+unsafe extern "C" fn sendmmsg(
+    sockfd: c_int,
+    msgvec: *mut libc::mmsghdr,
+    vlen: c_uint,
+    flags: c_int,
+) -> c_int {
+    libc!(libc::sendmmsg(sockfd, msgvec, vlen, flags));
+
+    let mut sent = 0;
+    if vlen != 0 {
+        let msgvec = slice::from_raw_parts_mut(msgvec, vlen as usize);
+
+        for msg in msgvec {
+            let ret = sendmsg(sockfd, &msg.msg_hdr, flags);
+            if ret < 0 {
+                // If some messages were already sent, return the count
+                // without overwriting errno (the error is effectively lost).
+                if sent > 0 {
+                    break;
+                }
+                return -1;
+            }
+            msg.msg_len = ret as u32;
+            sent += 1;
+        }
+    }
+    sent as c_int
+}
+
+#[no_mangle]
+unsafe extern "C" fn recvmmsg(
+    sockfd: c_int,
+    msgvec: *mut libc::mmsghdr,
+    vlen: c_uint,
+    flags: c_int,
+    timeout: *mut libc::timespec,
+) -> c_int {
+    libc!(libc::recvmmsg(sockfd, msgvec, vlen, flags, timeout));
+
+    let mut received = 0;
+    if vlen != 0 {
+        let msgvec = slice::from_raw_parts_mut(msgvec, vlen as usize);
+
+        // Convert the relative timeout into an absolute deadline.
+        let deadline = if timeout.is_null() {
+            None
+        } else {
+            let ts = &*timeout;
+            let timeout_dur = Duration::new(ts.tv_sec as u64, ts.tv_nsec as u32);
+            let now = clock_gettime(ClockId::Monotonic);
+            let now_dur = Duration::new(now.tv_sec as u64, now.tv_nsec as u32);
+            Some(now_dur + timeout_dur)
+        };
+
+        for msg in msgvec {
+            // If a timeout was given, wait only for the remaining time.
+            if let Some(deadline) = deadline {
+                let now = clock_gettime(ClockId::Monotonic);
+                let now_dur = Duration::new(now.tv_sec as u64, now.tv_nsec as u32);
+                let remaining = deadline.saturating_sub(now_dur);
+
+                if remaining == Duration::ZERO {
+                    if received > 0 {
+                        return received as c_int;
+                    }
+                    set_errno(Errno(libc::EAGAIN));
+                    return -1;
+                }
+
+                let borrowed_sockfd = BorrowedFd::borrow_raw(sockfd);
+                let mut fds = [PollFd::new(&borrowed_sockfd, PollFlags::IN)];
+                let ts = Timespec {
+                    tv_sec: remaining.as_secs() as _,
+                    tv_nsec: remaining.subsec_nanos() as _,
+                };
+
+                match poll(&mut fds, Some(&ts)) {
+                    Ok(0) => {
+                        // Timeout expired before any further message arrived.
+                        if received > 0 {
+                            return received as c_int;
+                        }
+                        set_errno(Errno(libc::EAGAIN));
+                        return -1;
+                    }
+                    Ok(_) => {}
+                    Err(err) => {
+                        if received > 0 {
+                            return received as c_int;
+                        }
+                        set_errno(Errno(err.raw_os_error()));
+                        return -1;
+                    }
+                }
+            }
+
+            let ret = recvmsg(sockfd, &mut msg.msg_hdr, flags);
+            if ret < 0 {
+                // If at least one message was already received, the error
+                // is not reported and the count is returned.
+                if received > 0 {
+                    return received as c_int;
+                }
+                return -1;
+            }
+
+            msg.msg_len = ret as u32;
+            received += 1;
+
+            // MSG_WAITFORONE makes recvmmsg return after the first message.
+            if flags & libc::MSG_WAITFORONE != 0 {
+                break;
+            }
+        }
+    }
+    received as c_int
 }
 
 unsafe fn encode_addr(

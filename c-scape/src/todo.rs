@@ -352,14 +352,7 @@ unsafe extern "C" fn ptrace() {
 unsafe extern "C" fn forkpty() {
     todo!("forkpty")
 }
-#[no_mangle]
-unsafe extern "C" fn recvmmsg() {
-    todo!("recvmmsg")
-}
-#[no_mangle]
-unsafe extern "C" fn sendmmsg() {
-    todo!("sendmmsg")
-}
+
 #[no_mangle]
 unsafe extern "C" fn timer_create() {
     todo!("timer_create")
