@@ -1,12 +1,13 @@
 mod inet;
 
+use crate::convert_res;
 use core::cmp::min;
 use core::ffi::c_void;
 #[cfg(not(target_os = "wasi"))]
 use core::mem::size_of;
 use core::mem::MaybeUninit;
 use core::num::NonZeroU32;
-use core::ptr::{addr_of, copy_nonoverlapping};
+use core::ptr::copy_nonoverlapping;
 use core::slice;
 use core::time::Duration;
 use errno::{set_errno, Errno};
@@ -17,12 +18,11 @@ use rustix::io;
 use rustix::net::addr::SocketAddrArg;
 use rustix::net::addr::SocketAddrStorage;
 use rustix::net::{
-    AddressFamily, Ipv4Addr, Ipv6Addr, Protocol, RecvAncillaryBuffer, RecvFlags, RecvMsg,
-    SendAncillaryBuffer, SendFlags, Shutdown, SocketAddrAny, SocketFlags, SocketType,
+    AddressFamily, Ipv4Addr, Ipv6Addr, Protocol, RecvFlags, SendFlags, Shutdown, SocketAddrAny,
+    SocketFlags, SocketType,
 };
 use rustix::time::{clock_gettime, ClockId, Timespec};
-
-use crate::convert_res;
+use syscalls::{raw_syscall, Sysno};
 
 #[no_mangle]
 unsafe extern "C" fn accept(
@@ -764,45 +764,18 @@ unsafe extern "C" fn recvfrom(
 unsafe extern "C" fn recvmsg(sockfd: c_int, msg: *mut libc::msghdr, flags: c_int) -> ssize_t {
     libc!(libc::recvmsg(sockfd, msg, flags));
 
-    let fd = BorrowedFd::borrow_raw(sockfd);
-    let flags = RecvFlags::from_bits(flags as _).unwrap();
-    let mut ancillaries = RecvAncillaryBuffer::default();
+    let ret = raw_syscall!(
+        Sysno::recvmsg,
+        sockfd as usize,
+        msg as usize,
+        flags as usize
+    ) as isize;
 
-    let msg_iov = (*addr_of!((*msg).msg_iov)).cast();
-    let msg_iovlen = *addr_of!((*msg).msg_iovlen) as usize;
-    match convert_res(rustix::net::recvmsg(
-        fd,
-        slice::from_raw_parts_mut(msg_iov, msg_iovlen),
-        &mut ancillaries,
-        flags,
-    )) {
-        Some(RecvMsg {
-            bytes,
-            flags,
-            address,
-        }) => {
-            for _ancillary in ancillaries.drain() {
-                todo!("recvmsg ancillary messages");
-            }
-            let msg = &mut *msg;
-            msg.msg_flags = flags.bits() as _;
-            if !msg.msg_name.is_null() {
-                if let Some(address) = address {
-                    address.with_sockaddr(|addr, len| {
-                        copy_nonoverlapping(
-                            addr.cast::<u8>(),
-                            msg.msg_name.cast::<u8>(),
-                            len as usize,
-                        );
-                        msg.msg_namelen = len;
-                    });
-                } else {
-                    msg.msg_namelen = 0;
-                }
-            }
-            bytes as ssize_t
-        }
-        None => -1,
+    if ret < 0 {
+        set_errno(Errno((-ret) as i32));
+        -1
+    } else {
+        ret as ssize_t
     }
 }
 
@@ -854,48 +827,18 @@ unsafe extern "C" fn sendto(
 unsafe extern "C" fn sendmsg(sockfd: c_int, msg: *const libc::msghdr, flags: c_int) -> ssize_t {
     libc!(libc::sendmsg(sockfd, msg, flags));
 
-    let msg = &*msg;
+    let ret = raw_syscall!(
+        Sysno::sendmsg,
+        sockfd as usize,
+        msg as usize,
+        flags as usize
+    ) as isize;
 
-    let fd = BorrowedFd::borrow_raw(sockfd);
-    let flags = SendFlags::from_bits(flags as _).unwrap();
-    let mut addr = None;
-
-    if !msg.msg_name.is_null() {
-        addr = match convert_res(decode_addr(
-            msg.msg_name.cast::<libc::sockaddr_storage>(),
-            msg.msg_namelen,
-        )) {
-            Some(addr) => Some(addr),
-            None => return -1,
-        }
-    }
-    if msg.msg_controllen != 0 {
-        todo!("sendmsg ancillary messages");
-    }
-
-    let msg_iov = (*addr_of!((*msg).msg_iov)).cast();
-    let msg_iovlen = *addr_of!((*msg).msg_iovlen) as usize;
-    if let Some(addr) = addr {
-        match convert_res(rustix::net::sendmsg_addr(
-            fd,
-            &addr,
-            slice::from_raw_parts(msg_iov, msg_iovlen),
-            &mut SendAncillaryBuffer::default(),
-            flags,
-        )) {
-            Some(num) => num.try_into().unwrap(),
-            None => -1,
-        }
+    if ret < 0 {
+        set_errno(Errno((-ret) as i32));
+        -1
     } else {
-        match convert_res(rustix::net::sendmsg(
-            fd,
-            slice::from_raw_parts(msg_iov, msg_iovlen),
-            &mut SendAncillaryBuffer::default(),
-            flags,
-        )) {
-            Some(num) => num.try_into().unwrap(),
-            None => -1,
-        }
+        ret as ssize_t
     }
 }
 
