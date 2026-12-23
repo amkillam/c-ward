@@ -1,4 +1,5 @@
-mod inet;
+pub mod r#if;
+pub mod inet;
 
 use crate::convert_res;
 use core::cmp::min;

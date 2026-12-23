@@ -209,14 +209,7 @@ unsafe extern "C" fn getprotobyname() {
 unsafe extern "C" fn getprotobynumber() {
     todo!("getprotobynumber")
 }
-#[no_mangle]
-unsafe extern "C" fn getifaddrs() {
-    todo!("getifaddrs")
-}
-#[no_mangle]
-unsafe extern "C" fn freeifaddrs() {
-    todo!("freeifaddrs")
-}
+
 #[no_mangle]
 unsafe extern "C" fn getnameinfo() {
     todo!("getnameinfo")
@@ -245,25 +238,8 @@ unsafe extern "C" fn gethostbyname_r() {
 unsafe extern "C" fn initgroups() {
     todo!("initgroups")
 }
-#[no_mangle]
-unsafe extern "C" fn if_indextoname() {
-    todo!("if_indextoname")
-}
-#[no_mangle]
-unsafe extern "C" fn if_nametoindex() {
-    todo!("if_nametoindex")
-}
-#[no_mangle]
-unsafe extern "C" fn if_nameindex() {
-    todo!("if_nameindex")
-}
-#[no_mangle]
-unsafe extern "C" fn if_freenameindex() {
-    todo!("if_freenameindex")
-}
 
 // Additional functions.
-
 #[no_mangle]
 unsafe extern "C" fn alarm() {
     todo!("alarm")
@@ -292,14 +268,7 @@ unsafe extern "C" fn strftime() {
 unsafe extern "C" fn wcsftime() {
     todo!("wcsftime")
 }
-#[no_mangle]
-unsafe extern "C" fn __isoc99_scanf() {
-    todo!("__isoc99_scanf")
-}
-#[no_mangle]
-unsafe extern "C" fn __isoc99_sscanf() {
-    todo!("__isoc99_sscanf")
-}
+
 #[no_mangle]
 unsafe extern "C" fn pthread_kill() {
     todo!("pthread_kill")
@@ -422,18 +391,7 @@ unsafe extern "C" fn tmpnam() {
 unsafe extern "C" fn ungetc() {
     todo!("ungetc")
 }
-#[no_mangle]
-unsafe extern "C" fn vfscanf() {
-    todo!("vfscanf")
-}
-#[no_mangle]
-unsafe extern "C" fn vscanf() {
-    todo!("vscanf")
-}
-#[no_mangle]
-unsafe extern "C" fn vsscanf() {
-    todo!("vsscanf")
-}
+
 #[no_mangle]
 unsafe extern "C" fn error() {
     todo!("error")
@@ -664,13 +622,10 @@ unsafe extern "C" fn iconv_open() {
     todo!("iconv_open")
 }
 #[no_mangle]
-unsafe extern "C" fn __isoc99_fscanf() {
-    todo!("__isoc99_fscanf")
-}
-#[no_mangle]
 unsafe extern "C" fn __isoc99_fwscanf() {
     todo!("__isoc99_fwscanf")
 }
+
 #[no_mangle]
 unsafe extern "C" fn lfind() {
     todo!("lfind")
@@ -791,10 +746,7 @@ unsafe extern "C" fn ctime() {
 unsafe extern "C" fn ctime_r() {
     todo!("ctime_r")
 }
-#[no_mangle]
-unsafe extern "C" fn __isoc99_vsscanf() {
-    todo!("__isoc99_vsscanf")
-}
+
 #[no_mangle]
 unsafe extern "C" fn times() {
     todo!("times")
@@ -863,10 +815,7 @@ unsafe extern "C" fn sched_setscheduler() {
 unsafe extern "C" fn sigqueue() {
     todo!("sigqueue")
 }
-#[no_mangle]
-unsafe extern "C" fn __isoc99_vfscanf() {
-    todo!("__isoc99_vfscanf")
-}
+
 #[no_mangle]
 unsafe extern "C" fn mincore() {
     todo!("mincore")

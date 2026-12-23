@@ -31,6 +31,7 @@ use rustix_futex_sync::RawMutex;
 
 mod buf;
 mod chk;
+pub mod fmt;
 
 #[no_mangle]
 unsafe extern "C" fn fputc(c: c_int, file: *mut libc::FILE) -> c_int {

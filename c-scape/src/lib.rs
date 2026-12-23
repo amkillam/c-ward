@@ -61,6 +61,7 @@ mod exit;
 mod fs;
 mod getrusage;
 mod glibc_versioning;
+pub mod ifaddrs;
 mod int;
 mod io;
 mod jmp;
@@ -91,7 +92,7 @@ mod shm;
 mod signal;
 mod sort;
 #[cfg(feature = "take-charge")]
-mod stdio;
+pub mod stdio;
 mod strtod;
 mod strtol;
 mod syscall;
