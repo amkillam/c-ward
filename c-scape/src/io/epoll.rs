@@ -89,26 +89,16 @@ unsafe extern "C" fn epoll_wait(
         })
     };
 
-    // TODO: We should use `Vec::from_raw_parts` to allow `epoll_wait`
-    // to write events directly into the user's buffer, rather then allocating
-    // and copying here.
-    let mut events_vec = Vec::with_capacity(maxevents as usize);
+    let buf = core::slice::from_raw_parts_mut(
+        events.cast::<core::mem::MaybeUninit<Event>>(),
+        maxevents as usize,
+    );
     match convert_res(rustix::event::epoll::wait(
         BorrowedFd::borrow_raw(epfd),
-        spare_capacity(&mut events_vec),
+        buf,
         timeout.as_ref(),
     )) {
-        Some(_) => {
-            let mut events = events;
-            for Event { flags, data } in events_vec.iter().copied() {
-                events.write(libc::epoll_event {
-                    events: flags.bits(),
-                    r#u64: data.u64(),
-                });
-                events = events.add(1);
-            }
-            events_vec.len() as c_int
-        }
+        Some((ready, _)) => ready.len() as c_int,
         None => -1,
     }
 }
