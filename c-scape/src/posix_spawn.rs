@@ -78,6 +78,13 @@ struct SpawnAttributes {
     scheduler_parameters: libc::sched_param,
 }
 
+fn create_sched_param(priority: libc::c_int) -> libc::sched_param {
+    // Zero-initializing handles hidden/private padding fields on musl, BSD, etc.
+    let mut param = unsafe { core::mem::MaybeUninit::<libc::sched_param>::zeroed().assume_init() };
+    param.sched_priority = priority;
+    param
+}
+
 impl SpawnAttributes {
     fn defaults() -> Self {
         Self {
@@ -88,7 +95,7 @@ impl SpawnAttributes {
             signal_default: Vec::new(),
             signal_mask: Vec::new(),
             scheduler_policy: libc::SCHED_OTHER,
-            scheduler_parameters: libc::sched_param { sched_priority: 0 },
+            scheduler_parameters: create_sched_param(0),
         }
     }
 
