@@ -650,10 +650,7 @@ unsafe extern "C" fn tdelete() {
 unsafe extern "C" fn twalk() {
     todo!("twalk")
 }
-#[no_mangle]
-unsafe extern "C" fn posix_spawn_file_actions_addclose() {
-    todo!("posix_spawn_file_actions_addclose")
-}
+
 #[no_mangle]
 unsafe extern "C" fn pthread_mutex_consistent() {
     todo!("pthread_mutex_consistent")

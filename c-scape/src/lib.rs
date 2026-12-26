@@ -52,7 +52,7 @@ mod atoi;
 mod base64;
 mod brk;
 mod ctype;
-mod env;
+pub(crate) mod env;
 mod errno_;
 mod error;
 mod exec;
@@ -77,7 +77,17 @@ mod net;
 mod nss;
 mod path;
 mod pause;
+#[cfg(all(
+    target_os = "linux",
+    any(
+        target_env = "gnu",
+        target_env = "musl",
+        target_env = "uclibc",
+        target_env = "newlib",
+    )
+))]
 mod posix_spawn;
+
 #[cfg(not(target_os = "wasi"))]
 mod process;
 mod process_;

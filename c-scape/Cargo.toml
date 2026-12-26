@@ -34,6 +34,7 @@ rustix = { git = "https://github.com/amkillam/rustix", version = "*", default-fe
     "termios",
     "thread",
     "time",
+    "try_close",
 ] }
 rustix-futex-sync = { git = "https://github.com/amkillam/rustix-futex-sync", version = "*", features = [
     "atomic_usize",

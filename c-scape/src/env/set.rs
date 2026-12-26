@@ -16,7 +16,7 @@ use rustix::ffi::{CStr, CString};
 
 // The global `environ` pointer.
 #[no_mangle]
-static mut environ: *mut *mut c_char = null_mut();
+pub(crate) static mut environ: *mut *mut c_char = null_mut();
 
 pub(crate) unsafe fn load_environ() -> *mut *mut c_char {
     environ

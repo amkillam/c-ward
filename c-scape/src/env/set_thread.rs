@@ -24,7 +24,7 @@ use rustix::ffi::{CStr, CString};
 // a `*mut T`; it has the same in-memory representation as a `*mut T`, and
 // using `AtomicPtr` allows us to atomically update it.
 #[no_mangle]
-static environ: AtomicPtr<*mut c_char> = AtomicPtr::new(null_mut());
+pub(crate) static environ: AtomicPtr<*mut c_char> = AtomicPtr::new(null_mut());
 
 pub(crate) unsafe fn load_environ() -> *mut *mut c_char {
     environ.load(Ordering::Relaxed)
