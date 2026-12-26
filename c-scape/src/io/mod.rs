@@ -24,7 +24,7 @@ use crate::convert_res;
 unsafe extern "C" fn ioctl(fd: c_int, request: c_long, mut args: ...) -> c_int {
     const TCGETS: c_long = libc::TCGETS as c_long;
     const FIONBIO: c_long = libc::FIONBIO as c_long;
-    const TIOCINQ: c_long = libc::TIOCINQ as c_long;
+    const FIONREAD: c_long = libc::FIONREAD as c_long;
     const TIOCGWINSZ: c_long = libc::TIOCGWINSZ as c_long;
     const FICLONE: c_long = libc::FICLONE as c_long;
     match request {
@@ -39,7 +39,19 @@ unsafe extern "C" fn ioctl(fd: c_int, request: c_long, mut args: ...) -> c_int {
                 None => -1,
             }
         }
-        FIONBIO | TIOCINQ => {
+        FIONREAD => {
+            let ptr = args.next_arg::<*mut c_int>();
+            libc!(libc::ioctl(fd, libc::FIONREAD, ptr));
+            let fd = BorrowedFd::borrow_raw(fd);
+            match convert_res(rustix::io::ioctl_fionread(fd)) {
+                Some(waiting) => {
+                    ptr.write(waiting as c_int);
+                    0
+                }
+                None => -1,
+            }
+        }
+        FIONBIO => {
             let ptr = args.next_arg::<*mut c_int>();
             let value = *ptr != 0;
             libc!(libc::ioctl(fd, libc::FIONBIO, value as c_int));
